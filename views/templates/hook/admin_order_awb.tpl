@@ -24,6 +24,11 @@
       {/if}
     {else}
       <p>{$bookurier_awb_empty_label|escape:'html':'UTF-8'}</p>
+      {if !empty($bookurier_awb_error)}
+        <div class="alert alert-danger" role="alert">
+          {$bookurier_awb_error|escape:'html':'UTF-8'}
+        </div>
+      {/if}
     {/if}
     {if !empty($bookurier_awb_download_url)}
       <p>

@@ -443,6 +443,7 @@ class Bookurier extends CarrierModule
             'bookurier_awb_status_label' => $this->l('Status'),
             'bookurier_awb_status' => $awbStatus,
             'bookurier_awb_empty_label' => $this->l('AWB not generated yet.'),
+            'bookurier_awb_error' => !$hasAwb && is_array($awb) ? (string) ($awb['error_message'] ?? '') : '',
             'bookurier_awb_download_label' => $this->l('Download AWB PDF'),
             'bookurier_awb_download_url' => $hasAwb ? $this->buildAwbDownloadUrl($idOrder) : '',
             'bookurier_awb_generate_label' => $this->l('Generate AWB'),
