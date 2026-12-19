@@ -15,6 +15,9 @@ class Uninstaller
         }
 
         foreach (array(
+            \Bookurier::CONFIG_DPD_ENABLED,
+            \Bookurier::CONFIG_DPD_API_USERNAME,
+            \Bookurier::CONFIG_DPD_API_PASSWORD,
             \Bookurier::CONFIG_LOG_LEVEL,
             \Bookurier\Routing\CourierRules::CONFIG_KEY,
             \Bookurier\Routing\CourierRules::DEFAULT_KEY,

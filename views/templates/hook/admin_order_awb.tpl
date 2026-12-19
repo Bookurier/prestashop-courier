@@ -12,6 +12,12 @@
   <div class="card-body">
 {/if}
     {if !empty($bookurier_awb_code)}
+      {if !empty($bookurier_awb_courier)}
+        <p>
+          <strong>{$bookurier_awb_courier_label|escape:'html':'UTF-8'}:</strong>
+          {$bookurier_awb_courier|escape:'html':'UTF-8'}
+        </p>
+      {/if}
       <p>
         <strong>{$bookurier_awb_code_label|escape:'html':'UTF-8'}:</strong>
         {$bookurier_awb_code|escape:'html':'UTF-8'}

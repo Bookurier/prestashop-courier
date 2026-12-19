@@ -2,6 +2,7 @@
 
 - integrare Bookurier (livrare standard),
 - integrare Sameday (livrare la adresa) si Sameday Locker,
+- integrare DPD (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
 - reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
@@ -50,6 +51,12 @@ Setari SameDay Locker (optional):
 - selecteaza `SameDay Pickup Point`
 - selecteaza `SameDay Package Type`
 - pentru livrarea la locker, apasa `Sync SameDay Lockers`
+
+Setari DPD (optional):
+
+- `Enable DPD` = Yes
+- `DPD API Username`
+- `DPD API Password`
 
 ### Reguli de alegere a curierului
 

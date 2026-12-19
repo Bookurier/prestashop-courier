@@ -58,7 +58,6 @@
             {$name|escape:'html':'UTF-8'}
           </option>
         {/foreach}
-        <option disabled>DPD — {l s='Not available yet' mod='bookurier'}</option>
         <option disabled>FAN Courier — {l s='Not available yet' mod='bookurier'}</option>
       </select>
     </div>

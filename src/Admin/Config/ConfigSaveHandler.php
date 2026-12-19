@@ -48,7 +48,15 @@ class ConfigSaveHandler
             (int) \Configuration::get(\Bookurier::CONFIG_SAMEDAY_PACKAGE_TYPE)
         );
 
+        $dpdEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_DPD_ENABLED, \Configuration::get(\Bookurier::CONFIG_DPD_ENABLED));
+        $dpdUser = trim((string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_USERNAME, \Configuration::get(\Bookurier::CONFIG_DPD_API_USERNAME)));
+        $dpdPasswordInput = (string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_PASSWORD, '');
+        $dpdPassword = $dpdPasswordInput !== '' ? $dpdPasswordInput : (string) \Configuration::get(\Bookurier::CONFIG_DPD_API_PASSWORD);
+
         $errors = array();
+        if ($dpdEnabled === 1 && ($dpdUser === '' || $dpdPassword === '')) {
+            $errors[] = $this->t('DPD API username and password are required when DPD is enabled.');
+        }
         if ($apiUser === '') {
             $errors[] = $this->t('Bookurier API username is required.');
         }
@@ -113,6 +121,12 @@ class ConfigSaveHandler
         }
         if ($samedayPasswordInput !== '') {
             \Configuration::updateValue(\Bookurier::CONFIG_SAMEDAY_API_PASSWORD, $samedayPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_DPD_ENABLED, (string) $dpdEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_DPD_API_USERNAME, $dpdUser);
+        if ($dpdPasswordInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_DPD_API_PASSWORD, $dpdPasswordInput);
         }
 
         $this->module->resetClients();

@@ -12,6 +12,7 @@ class AwbGeneratorFactory
     private static $addressGenerators = array(
         'bookurier' => array('label' => 'Bookurier', 'class' => BookurierAwbGenerator::class),
         'sameday' => array('label' => 'Sameday', 'class' => SamedayAwbGenerator::class),
+        'dpd' => array('label' => 'DPD', 'class' => DpdAwbGenerator::class),
     );
 
     private $module;

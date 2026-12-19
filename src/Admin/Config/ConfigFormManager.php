@@ -176,6 +176,28 @@ class ConfigFormManager
                         'name' => 'sameday_lockers_sync',
                         'html_content' => '<div class="bookurier-sameday-sync"><button type="submit" class="btn btn-default" name="' . \Bookurier::ACTION_SYNC_LOCKERS . '" value="1"><i class="process-icon-refresh"></i> ' . $this->t('Sync SameDay Lockers') . '</button><p style="margin-top:8px;"><strong>' . $this->t('Current imported active lockers:') . '</strong> ' . (int) $lockerCount . '</p></div>',
                     ),
+                    array(
+                        'type' => 'html',
+                        'name' => 'dpd_api_separator',
+                        'html_content' => '<hr><h3>' . $this->t('DPD API') . '</h3>',
+                    ),
+                    array(
+                        'type' => 'switch',
+                        'label' => $this->t('Enable DPD'),
+                        'name' => \Bookurier::CONFIG_DPD_ENABLED,
+                        'is_bool' => true,
+                        'values' => array(
+                            array('id' => 'dpd_on', 'value' => 1, 'label' => $this->t('Yes')),
+                            array('id' => 'dpd_off', 'value' => 0, 'label' => $this->t('No')),
+                        ),
+                    ),
+                    array('type' => 'text', 'label' => $this->t('DPD API Username'), 'name' => \Bookurier::CONFIG_DPD_API_USERNAME),
+                    array(
+                        'type' => 'password',
+                        'label' => $this->t('DPD API Password'),
+                        'name' => \Bookurier::CONFIG_DPD_API_PASSWORD,
+                        'desc' => $this->t('Leave empty to keep current password.'),
+                    ),
                 ),
                 'submit' => array('title' => $this->t('Save')),
             ),
@@ -187,6 +209,9 @@ class ConfigFormManager
         return array(
             \Bookurier::CONFIG_API_USER => (string) \Tools::getValue(\Bookurier::CONFIG_API_USER, (string) \Configuration::get(\Bookurier::CONFIG_API_USER)),
             \Bookurier::CONFIG_API_PASSWORD => '',
+            \Bookurier::CONFIG_DPD_ENABLED => (int) \Tools::getValue(\Bookurier::CONFIG_DPD_ENABLED, (int) \Configuration::get(\Bookurier::CONFIG_DPD_ENABLED)),
+            \Bookurier::CONFIG_DPD_API_USERNAME => (string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_USERNAME, (string) \Configuration::get(\Bookurier::CONFIG_DPD_API_USERNAME)),
+            \Bookurier::CONFIG_DPD_API_PASSWORD => '',
             \Bookurier::CONFIG_API_KEY => (string) \Tools::getValue(\Bookurier::CONFIG_API_KEY, (string) \Configuration::get(\Bookurier::CONFIG_API_KEY)),
             \Bookurier::CONFIG_DEFAULT_PICKUP_POINT => (string) \Tools::getValue(
                 \Bookurier::CONFIG_DEFAULT_PICKUP_POINT,
