@@ -9,8 +9,7 @@ class CourierRules
 
     public static function availableCouriers()
     {
-        // Add address-delivery providers here only once their adapters are implemented.
-        return array('bookurier' => 'Bookurier');
+        return \Bookurier\Awb\Generator\AwbGeneratorFactory::availableAddressCouriers();
     }
 
     public function getRules()
