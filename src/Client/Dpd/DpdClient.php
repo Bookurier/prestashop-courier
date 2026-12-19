@@ -2,6 +2,8 @@
 
 namespace Bookurier\Client\Dpd;
 
+use Bookurier\DTO\Dpd\CreateAwbRequestDto;
+use Bookurier\DTO\Dpd\CreateAwbResponseDto;
 use Bookurier\Client\AbstractApiClient;
 use Bookurier\Exception\ApiException;
 
@@ -42,9 +44,9 @@ class DpdClient extends AbstractApiClient
         return $response['sites'];
     }
 
-    public function createShipment(array $payload)
+    public function createShipment(CreateAwbRequestDto $request)
     {
-        return $this->requestJson('/shipment', $payload);
+        return CreateAwbResponseDto::fromApiResponse($this->requestJson('/shipment', $request->toApiArray()));
     }
 
     public function downloadAwbPdf($awbCode)

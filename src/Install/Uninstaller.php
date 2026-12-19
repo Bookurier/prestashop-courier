@@ -15,6 +15,13 @@ class Uninstaller
         }
 
         foreach (array(
+            \Bookurier::CONFIG_FAN_ENABLED,
+            \Bookurier::CONFIG_FAN_API_USERNAME,
+            \Bookurier::CONFIG_FAN_API_PASSWORD,
+            \Bookurier::CONFIG_FAN_CLIENT_ID,
+            \Bookurier::CONFIG_FAN_LENGTH,
+            \Bookurier::CONFIG_FAN_WIDTH,
+            \Bookurier::CONFIG_FAN_HEIGHT,
             \Bookurier::CONFIG_DPD_ENABLED,
             \Bookurier::CONFIG_DPD_API_USERNAME,
             \Bookurier::CONFIG_DPD_API_PASSWORD,

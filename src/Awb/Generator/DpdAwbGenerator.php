@@ -3,6 +3,7 @@
 namespace Bookurier\Awb\Generator;
 
 use Bookurier\Awb\AwbGenerationException;
+use Bookurier\DTO\Dpd\CreateAwbRequestDto;
 
 class DpdAwbGenerator extends AwbGenerator
 {
@@ -16,24 +17,24 @@ class DpdAwbGenerator extends AwbGenerator
             throw new AwbGenerationException('DPD integration is disabled.');
         }
         $address = new \Address((int) $order->id_address_delivery);
-        $payload = $this->buildPayload($order, $address);
+        $data = $this->buildRequestData($order, $address);
         $client = $this->module->getDpdClientForOrder($order);
         $requestPayload = '';
         $responsePayload = '';
         try {
             $state = new \State((int) $address->id_state);
-            $payload['recipient']['address']['siteId'] = $this->resolveSiteId($client, $address->city, $state->name);
-            $payload['service']['serviceId'] = $this->resolveServiceId($client);
-            $requestPayload = (string) json_encode($payload);
-            $response = $client->createShipment($payload);
-            $responsePayload = (string) json_encode($response);
-            $awbCode = trim((string) ($response['id'] ?? ''));
-            if ($awbCode === '' || !empty($response['error'])) {
-                throw new AwbGenerationException('DPD shipment number is missing.', $requestPayload, $responsePayload);
+            $data['site_id'] = $this->resolveSiteId($client, $address->city, $state->name);
+            $data['service_id'] = $this->resolveServiceId($client);
+            $request = CreateAwbRequestDto::fromArray($data);
+            $requestPayload = (string) json_encode($request->toApiArray());
+            $response = $client->createShipment($request);
+            $responsePayload = (string) json_encode($response->getRawResponse());
+            if (!$response->isSuccess()) {
+                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload);
             }
             return array(
                 'courier' => 'dpd',
-                'awb_code' => $awbCode,
+                'awb_code' => $response->getAwbNumber(),
                 'locker_id' => 0,
                 'request_payload' => $requestPayload,
                 'response_payload' => $responsePayload,
@@ -49,7 +50,7 @@ class DpdAwbGenerator extends AwbGenerator
         }
     }
 
-    private function buildPayload($order, $address)
+    private function buildRequestData($order, $address)
     {
         if (!\Validate::isLoadedObject($address)) {
             throw new AwbGenerationException('Delivery address is missing.');
@@ -70,44 +71,25 @@ class DpdAwbGenerator extends AwbGenerator
         }
         $company = trim((string) $address->company);
         $customer = new \Customer((int) $order->id_customer);
-        $recipient = array(
-            'privatePerson' => $company === '',
-            'clientName' => $company !== '' ? $company : $name,
-            'phone1' => array('number' => $phone),
-            'email' => (string) ($customer->email ?? ''),
-            'address' => array(
-                'countryId' => 642,
-                'postCode' => trim((string) $address->postcode),
-                'addressNote' => $street,
-            ),
-        );
-        if ($company !== '') {
-            $recipient['contactName'] = $name;
-        }
-        $service = array('autoAdjustPickupDate' => true);
-        if ($this->isCodOrder($order)) {
+        $cod = $this->isCodOrder($order);
+        if ($cod) {
             $currency = new \Currency((int) $order->id_currency);
             if (!\Validate::isLoadedObject($currency) || strtoupper((string) $currency->iso_code) !== 'RON') {
                 throw new AwbGenerationException('DPD domestic cash on delivery requires an order in RON.');
             }
-            $service['additionalServices'] = array('cod' => array(
-                'amount' => (float) $order->total_paid,
-                'currencyCode' => 'RON',
-                'includeShippingPrice' => false,
-            ));
         }
-        // Omitted sender uses the account's registered sender and pickup address.
         return array(
-            'recipient' => $recipient,
-            'service' => $service,
-            'content' => array(
-                'parcelsCount' => 1,
-                'totalWeight' => $this->resolveOrderWeight($order),
-                'contents' => 'Order #' . (int) $order->id,
-                'package' => 'BOX',
-            ),
-            'payment' => array('courierServicePayer' => 'SENDER'),
-            'ref1' => 'PS-' . (int) $order->id_shop . '-' . (int) $order->id,
+            'name' => $name,
+            'company' => $company,
+            'phone' => $phone,
+            'email' => (string) ($customer->email ?? ''),
+            'postcode' => trim((string) $address->postcode),
+            'street' => $street,
+            'cod' => $cod,
+            'cod_amount' => (float) $order->total_paid,
+            'weight' => $this->resolveOrderWeight($order),
+            'order_id' => (int) $order->id,
+            'shop_id' => (int) $order->id_shop,
         );
     }
 

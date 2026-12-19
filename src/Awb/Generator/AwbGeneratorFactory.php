@@ -13,6 +13,7 @@ class AwbGeneratorFactory
         'bookurier' => array('label' => 'Bookurier', 'class' => BookurierAwbGenerator::class),
         'sameday' => array('label' => 'Sameday', 'class' => SamedayAwbGenerator::class),
         'dpd' => array('label' => 'DPD', 'class' => DpdAwbGenerator::class),
+        'fan' => array('label' => 'FAN Courier', 'class' => FanAwbGenerator::class),
     );
 
     private $module;

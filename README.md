@@ -2,7 +2,7 @@
 
 - integrare Bookurier (livrare standard),
 - integrare Sameday (livrare la adresa) si Sameday Locker,
-- integrare DPD (livrare la adresa),
+- integrare DPD si FAN Courier (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
 - reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
@@ -57,6 +57,16 @@ Setari DPD (optional):
 - `Enable DPD` = Yes
 - `DPD API Username`
 - `DPD API Password`
+
+Setari FAN Courier (optional):
+
+- `Enable FAN Courier` = Yes
+- `FAN Courier API Username`
+- `FAN Courier API Password`
+- `FAN Courier Client ID`
+- `FAN Courier Parcel Length (cm)`
+- `FAN Courier Parcel Width (cm)`
+- `FAN Courier Parcel Height (cm)`
 
 ### Reguli de alegere a curierului
 

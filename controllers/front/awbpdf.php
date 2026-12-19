@@ -28,6 +28,8 @@ class BookurierAwbpdfModuleFrontController extends ModuleFrontController
         try {
             if ($courier === 'sameday') {
                 $pdfContent = $this->module->getSamedayClientForOrder(new Order($idOrder))->downloadAwbPdf($awbCode);
+            } elseif ($courier === 'fan') {
+                $pdfContent = $this->module->getFanClientForOrder(new Order($idOrder))->downloadAwbPdf($awbCode);
             } elseif ($courier === 'dpd') {
                 $pdfContent = $this->module->getDpdClientForOrder(new Order($idOrder))->downloadAwbPdf($awbCode);
             } elseif ($courier === 'bookurier') {
