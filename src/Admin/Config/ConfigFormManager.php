@@ -113,7 +113,11 @@ class ConfigFormManager
                         ),
                         'desc' => $this->t('When auto generate is ON, AWB is generated only for selected order statuses.'),
                     ),
-                    array('type' => 'html', 'name' => 'sameday_api_separator', 'html_content' => '<hr><h3>' . $this->t('SameDay API') . '</h3>'),
+                    array(
+                        'type' => 'html',
+                        'name' => 'sameday_api_separator',
+                        'html_content' => '<hr><h3>' . $this->t('SameDay API') . '</h3>',
+                    ),
                     array(
                         'type' => 'switch',
                         'label' => $this->t('Enable SameDay'),

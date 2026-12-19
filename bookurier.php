@@ -269,6 +269,21 @@ class Bookurier extends CarrierModule
         return $this->samedayClient;
     }
 
+    public function getSamedayClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+
+        return new SamedayClient(
+            (string) Configuration::get(self::CONFIG_SAMEDAY_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_SAMEDAY_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_SAMEDAY_ENV, null, (int) $shop->id_shop_group, (int) $shop->id),
+            $this->getLogger()
+        );
+    }
+
     private function isSamedayCheckoutEnabled()
     {
         return (int) Configuration::get(self::CONFIG_SAMEDAY_ENABLED) === 1;
@@ -535,7 +550,7 @@ class Bookurier extends CarrierModule
         try {
             $status = '';
             if ($courier === 'sameday') {
-                $payload = $this->getSamedayClient()->getAwbStatus($awbCode);
+                $payload = $this->getSamedayClientForOrder(new Order($idOrder))->getAwbStatus($awbCode);
                 $expeditionStatus = isset($payload['expeditionStatus']) && is_array($payload['expeditionStatus'])
                     ? $payload['expeditionStatus']
                     : array();

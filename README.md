@@ -1,7 +1,7 @@
 # Modul Bookurier Courier pentru PrestaShop
 
 - integrare Bookurier (livrare standard),
-- integrare SameDay Locker (livrare la locker),
+- integrare Sameday (livrare la adresa) si Sameday Locker,
 - generare AWB automata sau manuala din Back Office,
 - reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
@@ -49,7 +49,7 @@ Setari SameDay Locker (optional):
 - `Save` (pentru incarcare lista pickup points)
 - selecteaza `SameDay Pickup Point`
 - selecteaza `SameDay Package Type`
-- apasa `Sync SameDay Lockers`
+- pentru livrarea la locker, apasa `Sync SameDay Lockers`
 
 ### Reguli de alegere a curierului
 

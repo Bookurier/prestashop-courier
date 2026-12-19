@@ -4,9 +4,8 @@ namespace Bookurier\Awb\Generator;
 
 use Bookurier\Admin\Config\SamedayLockerRepository;
 use Bookurier\Awb\AwbGenerationException;
-use Bookurier\DTO\Sameday\CreateAwbRequestDto as SamedayCreateAwbRequestDto;
 
-class SamedayLockerAwbGenerator extends AwbGenerator
+class SamedayLockerAwbGenerator extends AbstractSamedayAwbGenerator
 {
     const SAMEDAY_LOCKER_SERVICE = 15;
     const SAMEDAY_PUDO_SERVICE = 17;
@@ -47,27 +46,8 @@ class SamedayLockerAwbGenerator extends AwbGenerator
             $responsePayload = '';
 
             try {
-                $response = $this->module->getSamedayClient()->createAwb(
-                    SamedayCreateAwbRequestDto::fromArray($payload)
-                );
-
-                $responsePayload = (string) json_encode($response->getRawResponse());
-                $awbCode = trim((string) $response->getAwbNumber());
-                if (!$response->isSuccess() || $awbCode === '') {
-                    throw new AwbGenerationException(
-                        'SameDay AWB missing. message=' . (string) $response->getMessage()
-                        . ' response=' . $responsePayload,
-                        $requestPayload,
-                        $responsePayload
-                    );
-                }
-
-                return array(
-                    'courier' => 'sameday',
-                    'awb_code' => $awbCode,
-                    'locker_id' => $lockerId,
-                    'request_payload' => $requestPayload,
-                    'response_payload' => $responsePayload,
+                return $this->sendAwb(
+                    $this->module->getSamedayClient(), $payload, $lockerId, $requestPayload, $responsePayload
                 );
             } catch (\Exception $exception) {
                 $lastException = $exception;
