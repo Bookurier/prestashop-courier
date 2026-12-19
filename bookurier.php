@@ -12,6 +12,8 @@ use Bookurier\Admin\Config\ConfigFormManager;
 use Bookurier\Admin\Config\SamedayLockerRepository;
 use Bookurier\Client\Bookurier\BookurierClient;
 use Bookurier\Client\Sameday\SamedayClient;
+use Bookurier\Client\Dpd\DpdClient;
+use Bookurier\Client\Fan\FanClient;
 use Bookurier\Checkout\SamedayLockerCheckoutHelper;
 use Bookurier\Checkout\SamedayLockerSelectionRepository;
 use Bookurier\Install\Installer;
@@ -20,6 +22,16 @@ use Bookurier\Logging\LoggerFactory;
 
 class Bookurier extends CarrierModule
 {
+    const CONFIG_FAN_ENABLED = 'BOOKURIER_FAN_ENABLED';
+    const CONFIG_FAN_API_USERNAME = 'BOOKURIER_FAN_API_USERNAME';
+    const CONFIG_FAN_API_PASSWORD = 'BOOKURIER_FAN_API_PASSWORD';
+    const CONFIG_FAN_CLIENT_ID = 'BOOKURIER_FAN_CLIENT_ID';
+    const CONFIG_FAN_LENGTH = 'BOOKURIER_FAN_LENGTH';
+    const CONFIG_FAN_WIDTH = 'BOOKURIER_FAN_WIDTH';
+    const CONFIG_FAN_HEIGHT = 'BOOKURIER_FAN_HEIGHT';
+    const CONFIG_DPD_ENABLED = 'BOOKURIER_DPD_ENABLED';
+    const CONFIG_DPD_API_USERNAME = 'BOOKURIER_DPD_API_USERNAME';
+    const CONFIG_DPD_API_PASSWORD = 'BOOKURIER_DPD_API_PASSWORD';
     const CONFIG_LOG_LEVEL = 'BOOKURIER_LOG_LEVEL';
     const CONFIG_SAMEDAY_ENV = 'BOOKURIER_SAMEDAY_ENV';
     const CONFIG_API_USER = 'BOOKURIER_API_USER';
@@ -46,6 +58,7 @@ class Bookurier extends CarrierModule
     private $logger;
     private $bookurierClient;
     private $samedayClient;
+    private $fanClients = array();
     private $autoAwbService;
     private $renderedAdminAwbOrderId;
 
@@ -53,7 +66,7 @@ class Bookurier extends CarrierModule
     {
         $this->name = 'bookurier';
         $this->tab = 'shipping_logistics';
-        $this->version = '0.1.1';
+        $this->version = '0.2.0';
         $this->author = 'Bookurier';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -226,6 +239,7 @@ class Bookurier extends CarrierModule
 
     public function resetClients()
     {
+        $this->fanClients = array();
         $this->bookurierClient = null;
         $this->samedayClient = null;
         $this->autoAwbService = null;
@@ -267,6 +281,50 @@ class Bookurier extends CarrierModule
         }
 
         return $this->samedayClient;
+    }
+
+    public function getSamedayClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+
+        return new SamedayClient(
+            (string) Configuration::get(self::CONFIG_SAMEDAY_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_SAMEDAY_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_SAMEDAY_ENV, null, (int) $shop->id_shop_group, (int) $shop->id),
+            $this->getLogger()
+        );
+    }
+
+    public function getDpdClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+        return new DpdClient(
+            (string) Configuration::get(self::CONFIG_DPD_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_DPD_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id)
+        );
+    }
+
+    public function getFanClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+        $shopId = (int) $shop->id;
+        if (!isset($this->fanClients[$shopId])) {
+            $this->fanClients[$shopId] = new FanClient(
+                (string) Configuration::get(self::CONFIG_FAN_API_USERNAME, null, (int) $shop->id_shop_group, $shopId),
+                (string) Configuration::get(self::CONFIG_FAN_API_PASSWORD, null, (int) $shop->id_shop_group, $shopId),
+                (int) Configuration::get(self::CONFIG_FAN_CLIENT_ID, null, (int) $shop->id_shop_group, $shopId)
+            );
+        }
+        return $this->fanClients[$shopId];
     }
 
     private function isSamedayCheckoutEnabled()
@@ -432,17 +490,25 @@ class Bookurier extends CarrierModule
         $awb = (new AwbRepository())->findByOrderId($idOrder);
         $hasAwb = is_array($awb) && trim((string) ($awb['awb_code'] ?? '')) !== '';
         $awbStatus = is_array($awb) ? $this->resolveAwbStatusLabel($awb) : '';
+        $courierNames = \Bookurier\Awb\Generator\AwbGeneratorFactory::availableAddressCouriers();
+        $awbCourier = $hasAwb ? ($courierNames[$awb['courier']] ?? $awb['courier']) : '';
+        if ($hasAwb && $awb['courier'] === 'sameday' && (int) $awb['locker_id'] > 0) {
+            $awbCourier = 'Sameday Locker';
+        }
 
         $this->renderedAdminAwbOrderId = $idOrder;
         $manualGenerateUrl = (!$this->isAutoAwbEnabled() && !$hasAwb) ? $this->buildAwbGenerateUrl($idOrder) : '';
 
         $this->context->smarty->assign(array(
             'bookurier_awb_title' => $this->l('Bookurier AWB'),
+            'bookurier_awb_courier_label' => $this->l('Courier'),
+            'bookurier_awb_courier' => $awbCourier,
             'bookurier_awb_code_label' => $this->l('AWB'),
             'bookurier_awb_code' => $hasAwb ? (string) $awb['awb_code'] : '',
             'bookurier_awb_status_label' => $this->l('Status'),
             'bookurier_awb_status' => $awbStatus,
             'bookurier_awb_empty_label' => $this->l('AWB not generated yet.'),
+            'bookurier_awb_error' => !$hasAwb && is_array($awb) ? (string) ($awb['error_message'] ?? '') : '',
             'bookurier_awb_download_label' => $this->l('Download AWB PDF'),
             'bookurier_awb_download_url' => $hasAwb ? $this->buildAwbDownloadUrl($idOrder) : '',
             'bookurier_awb_generate_label' => $this->l('Generate AWB'),
@@ -534,11 +600,19 @@ class Bookurier extends CarrierModule
         try {
             $status = '';
             if ($courier === 'sameday') {
-                $payload = $this->getSamedayClient()->getAwbStatus($awbCode);
+                $payload = $this->getSamedayClientForOrder(new Order($idOrder))->getAwbStatus($awbCode);
                 $expeditionStatus = isset($payload['expeditionStatus']) && is_array($payload['expeditionStatus'])
                     ? $payload['expeditionStatus']
                     : array();
                 $status = $this->normalizeAwbStatusText((string) ($expeditionStatus['statusLabel'] ?? $expeditionStatus['status'] ?? ''));
+            }
+
+            if ($courier === 'fan') {
+                $status = $this->normalizeAwbStatusText($this->getFanClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
+            }
+
+            if ($courier === 'dpd') {
+                $status = $this->normalizeAwbStatusText($this->getDpdClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
             }
 
             if ($courier === 'bookurier' && $status === '') {

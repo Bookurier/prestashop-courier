@@ -48,7 +48,36 @@ class ConfigSaveHandler
             (int) \Configuration::get(\Bookurier::CONFIG_SAMEDAY_PACKAGE_TYPE)
         );
 
+        $dpdEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_DPD_ENABLED, \Configuration::get(\Bookurier::CONFIG_DPD_ENABLED));
+        $dpdUser = trim((string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_USERNAME, \Configuration::get(\Bookurier::CONFIG_DPD_API_USERNAME)));
+        $dpdPasswordInput = (string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_PASSWORD, '');
+        $dpdPassword = $dpdPasswordInput !== '' ? $dpdPasswordInput : (string) \Configuration::get(\Bookurier::CONFIG_DPD_API_PASSWORD);
+
+        $fanEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_FAN_ENABLED, \Configuration::get(\Bookurier::CONFIG_FAN_ENABLED));
+        $fanUser = trim((string) \Tools::getValue(\Bookurier::CONFIG_FAN_API_USERNAME, \Configuration::get(\Bookurier::CONFIG_FAN_API_USERNAME)));
+        $fanPasswordInput = (string) \Tools::getValue(\Bookurier::CONFIG_FAN_API_PASSWORD, '');
+        $fanPassword = $fanPasswordInput !== '' ? $fanPasswordInput : (string) \Configuration::get(\Bookurier::CONFIG_FAN_API_PASSWORD);
+        $fanClientId = trim((string) \Tools::getValue(\Bookurier::CONFIG_FAN_CLIENT_ID, \Configuration::get(\Bookurier::CONFIG_FAN_CLIENT_ID)));
+        $fanDimensions = array();
+        foreach (array(\Bookurier::CONFIG_FAN_LENGTH, \Bookurier::CONFIG_FAN_WIDTH, \Bookurier::CONFIG_FAN_HEIGHT) as $key) {
+            $fanDimensions[$key] = trim((string) \Tools::getValue($key, \Configuration::get($key)));
+        }
+
         $errors = array();
+        if ($fanEnabled === 1) {
+            if ($fanUser === '' || $fanPassword === '' || !preg_match('/^[1-9][0-9]*$/', $fanClientId)) {
+                $errors[] = $this->t('FAN Courier API username, password and a valid client ID are required.');
+            }
+            foreach ($fanDimensions as $dimension) {
+                if (!is_numeric($dimension) || !is_finite((float) $dimension) || (float) $dimension <= 0 || (float) $dimension > 999) {
+                    $errors[] = $this->t('FAN Courier parcel dimensions must be between 0 and 999 cm, excluding zero.');
+                    break;
+                }
+            }
+        }
+        if ($dpdEnabled === 1 && ($dpdUser === '' || $dpdPassword === '')) {
+            $errors[] = $this->t('DPD API username and password are required when DPD is enabled.');
+        }
         if ($apiUser === '') {
             $errors[] = $this->t('Bookurier API username is required.');
         }
@@ -113,6 +142,22 @@ class ConfigSaveHandler
         }
         if ($samedayPasswordInput !== '') {
             \Configuration::updateValue(\Bookurier::CONFIG_SAMEDAY_API_PASSWORD, $samedayPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_DPD_ENABLED, (string) $dpdEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_DPD_API_USERNAME, $dpdUser);
+        if ($dpdPasswordInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_DPD_API_PASSWORD, $dpdPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_FAN_ENABLED, (string) $fanEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_FAN_API_USERNAME, $fanUser);
+        \Configuration::updateValue(\Bookurier::CONFIG_FAN_CLIENT_ID, $fanClientId);
+        foreach ($fanDimensions as $key => $dimension) {
+            \Configuration::updateValue($key, $dimension);
+        }
+        if ($fanPasswordInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_FAN_API_PASSWORD, $fanPasswordInput);
         }
 
         $this->module->resetClients();

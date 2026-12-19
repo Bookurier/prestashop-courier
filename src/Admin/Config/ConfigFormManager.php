@@ -42,7 +42,7 @@ class ConfigFormManager
 
         $output .= $this->renderLockerImportWarning();
 
-        return $output . $this->renderConfigForm();
+        return $output . $this->renderConfigForm() . (new CourierRulesForm($this->module))->render();
     }
 
     private function renderConfigForm()
@@ -113,7 +113,11 @@ class ConfigFormManager
                         ),
                         'desc' => $this->t('When auto generate is ON, AWB is generated only for selected order statuses.'),
                     ),
-                    array('type' => 'html', 'name' => 'sameday_api_separator', 'html_content' => '<hr><h3>' . $this->t('SameDay API') . '</h3>'),
+                    array(
+                        'type' => 'html',
+                        'name' => 'sameday_api_separator',
+                        'html_content' => '<hr><h3>' . $this->t('SameDay API') . '</h3>',
+                    ),
                     array(
                         'type' => 'switch',
                         'label' => $this->t('Enable SameDay'),
@@ -172,6 +176,69 @@ class ConfigFormManager
                         'name' => 'sameday_lockers_sync',
                         'html_content' => '<div class="bookurier-sameday-sync"><button type="submit" class="btn btn-default" name="' . \Bookurier::ACTION_SYNC_LOCKERS . '" value="1"><i class="process-icon-refresh"></i> ' . $this->t('Sync SameDay Lockers') . '</button><p style="margin-top:8px;"><strong>' . $this->t('Current imported active lockers:') . '</strong> ' . (int) $lockerCount . '</p></div>',
                     ),
+                    array(
+                        'type' => 'html',
+                        'name' => 'dpd_api_separator',
+                        'html_content' => '<hr><h3>' . $this->t('DPD API') . '</h3>',
+                    ),
+                    array(
+                        'type' => 'switch',
+                        'label' => $this->t('Enable DPD'),
+                        'name' => \Bookurier::CONFIG_DPD_ENABLED,
+                        'is_bool' => true,
+                        'values' => array(
+                            array('id' => 'dpd_on', 'value' => 1, 'label' => $this->t('Yes')),
+                            array('id' => 'dpd_off', 'value' => 0, 'label' => $this->t('No')),
+                        ),
+                    ),
+                    array('type' => 'text', 'label' => $this->t('DPD API Username'), 'name' => \Bookurier::CONFIG_DPD_API_USERNAME),
+                    array(
+                        'type' => 'password',
+                        'label' => $this->t('DPD API Password'),
+                        'name' => \Bookurier::CONFIG_DPD_API_PASSWORD,
+                        'desc' => $this->t('Leave empty to keep current password.'),
+                    ),
+                    array(
+                        'type' => 'html',
+                        'name' => 'fan_api_separator',
+                        'html_content' => '<hr><h3>' . $this->t('FAN Courier API') . '</h3>',
+                    ),
+                    array(
+                        'type' => 'switch',
+                        'label' => $this->t('Enable FAN Courier'),
+                        'name' => \Bookurier::CONFIG_FAN_ENABLED,
+                        'is_bool' => true,
+                        'values' => array(
+                            array('id' => 'fan_on', 'value' => 1, 'label' => $this->t('Yes')),
+                            array('id' => 'fan_off', 'value' => 0, 'label' => $this->t('No')),
+                        ),
+                    ),
+                    array('type' => 'text', 'label' => $this->t('FAN Courier API Username'), 'name' => \Bookurier::CONFIG_FAN_API_USERNAME),
+                    array(
+                        'type' => 'password',
+                        'label' => $this->t('FAN Courier API Password'),
+                        'name' => \Bookurier::CONFIG_FAN_API_PASSWORD,
+                        'desc' => $this->t('Leave empty to keep current password.'),
+                    ),
+                    array('type' => 'text', 'label' => $this->t('FAN Courier Client ID'), 'name' => \Bookurier::CONFIG_FAN_CLIENT_ID),
+                    array(
+                        'type' => 'text',
+                        'label' => $this->t('FAN Courier Parcel Length (cm)'),
+                        'name' => \Bookurier::CONFIG_FAN_LENGTH,
+                        'class' => 'fixed-width-md',
+                    ),
+                    array(
+                        'type' => 'text',
+                        'label' => $this->t('FAN Courier Parcel Width (cm)'),
+                        'name' => \Bookurier::CONFIG_FAN_WIDTH,
+                        'class' => 'fixed-width-md',
+                    ),
+                    array(
+                        'type' => 'text',
+                        'label' => $this->t('FAN Courier Parcel Height (cm)'),
+                        'name' => \Bookurier::CONFIG_FAN_HEIGHT,
+                        'class' => 'fixed-width-md',
+                    ),
                 ),
                 'submit' => array('title' => $this->t('Save')),
             ),
@@ -183,6 +250,16 @@ class ConfigFormManager
         return array(
             \Bookurier::CONFIG_API_USER => (string) \Tools::getValue(\Bookurier::CONFIG_API_USER, (string) \Configuration::get(\Bookurier::CONFIG_API_USER)),
             \Bookurier::CONFIG_API_PASSWORD => '',
+            \Bookurier::CONFIG_DPD_ENABLED => (int) \Tools::getValue(\Bookurier::CONFIG_DPD_ENABLED, (int) \Configuration::get(\Bookurier::CONFIG_DPD_ENABLED)),
+            \Bookurier::CONFIG_DPD_API_USERNAME => (string) \Tools::getValue(\Bookurier::CONFIG_DPD_API_USERNAME, (string) \Configuration::get(\Bookurier::CONFIG_DPD_API_USERNAME)),
+            \Bookurier::CONFIG_DPD_API_PASSWORD => '',
+            \Bookurier::CONFIG_FAN_ENABLED => (int) \Tools::getValue(\Bookurier::CONFIG_FAN_ENABLED, \Configuration::get(\Bookurier::CONFIG_FAN_ENABLED)),
+            \Bookurier::CONFIG_FAN_API_USERNAME => (string) \Tools::getValue(\Bookurier::CONFIG_FAN_API_USERNAME, \Configuration::get(\Bookurier::CONFIG_FAN_API_USERNAME)),
+            \Bookurier::CONFIG_FAN_API_PASSWORD => '',
+            \Bookurier::CONFIG_FAN_CLIENT_ID => (string) \Tools::getValue(\Bookurier::CONFIG_FAN_CLIENT_ID, \Configuration::get(\Bookurier::CONFIG_FAN_CLIENT_ID)),
+            \Bookurier::CONFIG_FAN_LENGTH => (string) \Tools::getValue(\Bookurier::CONFIG_FAN_LENGTH, \Configuration::get(\Bookurier::CONFIG_FAN_LENGTH)),
+            \Bookurier::CONFIG_FAN_WIDTH => (string) \Tools::getValue(\Bookurier::CONFIG_FAN_WIDTH, \Configuration::get(\Bookurier::CONFIG_FAN_WIDTH)),
+            \Bookurier::CONFIG_FAN_HEIGHT => (string) \Tools::getValue(\Bookurier::CONFIG_FAN_HEIGHT, \Configuration::get(\Bookurier::CONFIG_FAN_HEIGHT)),
             \Bookurier::CONFIG_API_KEY => (string) \Tools::getValue(\Bookurier::CONFIG_API_KEY, (string) \Configuration::get(\Bookurier::CONFIG_API_KEY)),
             \Bookurier::CONFIG_DEFAULT_PICKUP_POINT => (string) \Tools::getValue(
                 \Bookurier::CONFIG_DEFAULT_PICKUP_POINT,

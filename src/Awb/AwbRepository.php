@@ -98,13 +98,13 @@ class AwbRepository
         );
 
         if ($idAwb > 0) {
-            return (bool) $db->update(AwbStorage::TABLE, $data, 'id_bookurier_awb = ' . $idAwb);
+            return (bool) $db->update(AwbStorage::TABLE, $this->prepareDatabaseValues($data), 'id_bookurier_awb = ' . $idAwb);
         }
 
         $data['id_order'] = $idOrder;
         $data['created_at'] = date('Y-m-d H:i:s');
 
-        return (bool) $db->insert(AwbStorage::TABLE, $data);
+        return (bool) $db->insert(AwbStorage::TABLE, $this->prepareDatabaseValues($data));
     }
 
     private function updatePanelStatusCache($idOrder, array $data)
@@ -116,9 +116,24 @@ class AwbRepository
 
         return (bool) \Db::getInstance()->update(
             AwbStorage::TABLE,
-            $data,
+            $this->prepareDatabaseValues($data),
             'id_order = ' . $idOrder
         );
+    }
+
+    private function prepareDatabaseValues(array $data)
+    {
+        // PrestaShop Db::insert/update quote values but do not escape them.
+        foreach ($data as $key => $value) {
+            if ($value === null) {
+                $data[$key] = array('type' => 'sql', 'value' => 'NULL');
+            } elseif (is_string($value)) {
+                // Keep JSON and provider messages intact; escape HTML when rendering.
+                $data[$key] = pSQL($value, true);
+            }
+        }
+
+        return $data;
     }
 
     private function getTableName()
