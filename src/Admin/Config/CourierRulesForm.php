@@ -25,7 +25,7 @@ class CourierRulesForm
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'
             && \Tools::isSubmit('submitBookurierRules')) {
             $context = \Context::getContext();
-            if (!hash_equals(\Tools::getAdminTokenLite('AdminModules'), (string) \Tools::getValue('token'))
+            if (!$this->isTokenValid()
                 || !$context->employee || !$this->module->getPermission('configure')) {
                 $message = $this->module->displayError($this->module->l('You do not have permission to change these settings.'));
             } else {
@@ -52,5 +52,19 @@ class CourierRulesForm
             'bookurier_rules_action' => \AdminController::$currentIndex . '&configure=' . $this->module->name,
         ));
         return $message . $this->module->display($this->module->getLocalPath() . 'bookurier.php', 'views/templates/admin/courier_rules.tpl');
+    }
+
+    private function isTokenValid()
+    {
+        // PS9 uses randomized CSRF tokens; validate the submitted value, not a newly generated token.
+        if (class_exists('PrestaShopBundle\\Security\\Admin\\UserTokenManager')) {
+            $container = \PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance();
+            $employee = \Context::getContext()->employee;
+            return $container && $employee && $container->get('Symfony\\Component\\Security\\Csrf\\CsrfTokenManagerInterface')->isTokenValid(
+                new \Symfony\Component\Security\Csrf\CsrfToken($employee->email, (string) \Tools::getValue('token'))
+            );
+        }
+
+        return hash_equals(\Tools::getAdminTokenLite('AdminModules'), (string) \Tools::getValue('token'));
     }
 }
