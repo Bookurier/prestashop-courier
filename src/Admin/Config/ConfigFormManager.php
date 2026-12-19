@@ -42,7 +42,7 @@ class ConfigFormManager
 
         $output .= $this->renderLockerImportWarning();
 
-        return $output . $this->renderConfigForm();
+        return $output . $this->renderConfigForm() . (new CourierRulesForm($this->module))->render();
     }
 
     private function renderConfigForm()

@@ -89,8 +89,8 @@ class Installer
         return $this->installSingleCarrier(
             \Bookurier::CONFIG_BOOKURIER_CARRIER_REFERENCE,
             array(
-                'name' => 'Bookurier',
-                'delay' => 'Bookurier courier',
+                'name' => 'Livrare prin curier',
+                'delay' => 'Livrare prin curier',
                 'max_weight' => self::BOOKURIER_MAX_WEIGHT,
                 'max_width' => self::BOOKURIER_MAX_WIDTH,
                 'max_height' => self::BOOKURIER_MAX_HEIGHT,

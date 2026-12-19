@@ -16,6 +16,8 @@ class Uninstaller
 
         foreach (array(
             \Bookurier::CONFIG_LOG_LEVEL,
+            \Bookurier\Routing\CourierRules::CONFIG_KEY,
+            \Bookurier\Routing\CourierRules::DEFAULT_KEY,
             \Bookurier::CONFIG_SAMEDAY_ENV,
             \Bookurier::CONFIG_API_USER,
             \Bookurier::CONFIG_API_PASSWORD,

@@ -67,6 +67,12 @@ class AutoAwbService
         $responsePayload = '';
 
         try {
+            if ($courier === self::COURIER_BOOKURIER) {
+                $courier = (new \Bookurier\Routing\CourierRules())->forOrder($order);
+                if (!isset(\Bookurier\Routing\CourierRules::availableCouriers()[$courier])) {
+                    throw new \RuntimeException('The selected courier is not available for address delivery.');
+                }
+            }
             if ($courier === self::COURIER_SAMEDAY) {
                 $result = $this->createSamedayAwb($order, $lockerId);
             } else {

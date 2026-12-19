@@ -2,13 +2,14 @@
 
 - integrare Bookurier (livrare standard),
 - integrare SameDay Locker (livrare la locker),
-- generare AWB automata sau manuala din configurabil din Back Office.
+- generare AWB automata sau manuala din Back Office,
+- reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
 Compatibilitate: PrestaShop `1.7+`, `8.x`, `9.x`.
 
 ## Functionalitate
 
-- Creeaza 2 carriers la instalare: `Bookurier` si `Sameday Locker`.
+- Creeaza 2 carriers la instalare: `Livrare prin curier` si `Sameday Locker`.
 - Genereaza AWB automat pe statusurile selectate.
 - Permite generare manuala AWB din comanda (daca `Auto generate AWB` este OFF).
 - Pentru `Sameday Locker`, clientul selecteaza lockerul in checkout.
@@ -19,6 +20,8 @@ Compatibilitate: PrestaShop `1.7+`, `8.x`, `9.x`.
 1. Copiaza folderul modulului in `modules/bookurier`.
 2. In Back Office mergi la `Modules > Module Manager`.
 3. Cauta `Bookurier Courier` si apasa `Install`.
+
+Pentru actualizare, foloseste `Upgrade` din Module Manager, fara dezinstalare.
 
 ## 2. Configurare rapida
 
@@ -48,9 +51,17 @@ Setari SameDay Locker (optional):
 - selecteaza `SameDay Package Type`
 - apasa `Sync SameDay Lockers`
 
+### Reguli de alegere a curierului
+
+In `Courier rules`, alege `Default courier` si adauga reguli cu `Add rule`:
+judet, localitate optionala si curier. Localitatea goala inseamna tot judetul.
+Apasa `Save rules` pentru salvare.
+
+Se foloseste destinatia livrarii, in ordinea: **localitate → judet → curier implicit**.
+
 ## 3. Cum functioneaza AWB
 
-- Comanda cu carrier `Bookurier` -> AWB se genereaza prin Bookurier.
+- Pentru livrarea la adresa, AWB-ul foloseste curierul ales prin reguli sau curierul implicit.
 - Comanda cu carrier `Sameday Locker` -> AWB se genereaza prin SameDay, cu lockerul selectat in checkout.
 - Daca `Auto generate AWB = OFF`, folosesti butonul `Generate AWB` din comanda BO.
 
@@ -60,12 +71,14 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 
 - numarul de AWB,
 - statusul AWB,
-- butonul `Download AWB PDF`.
+- butonul `Download AWB PDF`,
+- mesajul erorii salvate, daca generarea AWB a esuat.
 
 ## Probleme frecvente
 
 - Nu apar lockere in checkout: verifica `Enable SameDay = Yes` si ruleaza `Sync SameDay Lockers`.
 - Nu se genereaza AWB automat: verifica statusurile din `Auto AWB allowed statuses`.
+- O regula pe localitate nu se aplica: verifica judetul si scrierea localitatii din adresa de livrare.
 - Statusul AWB ramane generic: completeaza `Bookurier API Key (Tracking)`.
 
 ## Requirements / Prerequisites
@@ -76,5 +89,5 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 - Credentiale Bookurier valide (`API Username`, `API Password`); pentru status tracking: `API Key`.
 - Pentru SameDay Locker (optional): credentiale SameDay valide + `Sync SameDay Lockers` rulat cu succes.
 - Serverul magazinului trebuie sa permita conexiuni HTTPS outbound catre API-urile Bookurier/SameDay.
-- Extensia PHP `cURL` activa (modulul foloseste cURL pentru request-uri HTTP).
+- Extensia PHP `cURL` activa.
 - Tarifele carrier-elor configurate in PrestaShop (`Shipping > Carriers`) conform regulilor magazinului.

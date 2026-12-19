@@ -53,7 +53,7 @@ class Bookurier extends CarrierModule
     {
         $this->name = 'bookurier';
         $this->tab = 'shipping_logistics';
-        $this->version = '0.1.1';
+        $this->version = '0.2.0';
         $this->author = 'Bookurier';
         $this->need_instance = 0;
         $this->bootstrap = true;
