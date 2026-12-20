@@ -90,7 +90,7 @@ class Bookurier extends CarrierModule
         parent::__construct();
 
         $this->displayName = $this->l('Bookurier Courier');
-        $this->description = $this->l('Bookurier + SameDay integration settings.');
+        $this->description = $this->l('Multi-courier shipping rules and AWB generation.');
     }
 
     public function install()
