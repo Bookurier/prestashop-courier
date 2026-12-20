@@ -22,6 +22,10 @@ use Bookurier\Logging\LoggerFactory;
 
 class Bookurier extends CarrierModule
 {
+    const CONFIG_DRAGON_ENABLED = 'BOOKURIER_DRAGON_ENABLED';
+    const CONFIG_DRAGON_API_KEY = 'BOOKURIER_DRAGON_API_KEY';
+    const CONFIG_DRAGON_BRANCH_ID = 'BOOKURIER_DRAGON_BRANCH_ID';
+    const CONFIG_DRAGON_COD_PAYMENT_TYPE = 'BOOKURIER_DRAGON_COD_PAYMENT_TYPE';
     const CONFIG_GLS_ENABLED = 'BOOKURIER_GLS_ENABLED';
     const CONFIG_GLS_ENV = 'BOOKURIER_GLS_ENV';
     const CONFIG_GLS_API_USERNAME = 'BOOKURIER_GLS_API_USERNAME';
@@ -317,6 +321,17 @@ class Bookurier extends CarrierModule
         return new DpdClient(
             (string) Configuration::get(self::CONFIG_DPD_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
             (string) Configuration::get(self::CONFIG_DPD_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id)
+        );
+    }
+
+    public function getDragonClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new \RuntimeException('Order shop is missing.');
+        }
+        return new \Bookurier\Client\Dragon\DragonClient(
+            (string) Configuration::get(self::CONFIG_DRAGON_API_KEY, null, (int) $shop->id_shop_group, (int) $shop->id)
         );
     }
 
@@ -632,6 +647,10 @@ class Bookurier extends CarrierModule
 
             if ($courier === 'fan') {
                 $status = $this->normalizeAwbStatusText($this->getFanClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
+            }
+
+            if ($courier === 'dragon') {
+                $status = $this->normalizeAwbStatusText($this->getDragonClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
             }
 
             if ($courier === 'gls') {

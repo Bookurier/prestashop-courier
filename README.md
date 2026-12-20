@@ -2,7 +2,7 @@
 
 - integrare Bookurier (livrare standard),
 - integrare Sameday (livrare la adresa) si Sameday Locker,
-- integrare DPD, FAN Courier si GLS (livrare la adresa),
+- integrare DPD, FAN Courier, GLS si Dragon Star Curier (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
 - reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
@@ -76,6 +76,20 @@ Setari GLS (optional):
 - `GLS API Password`
 - `GLS Client Number`
 - completeaza campurile `GLS Pickup` cu numele, adresa, localitatea, codul postal si telefonul expeditorului din Romania
+
+Setari Dragon Star Curier (optional):
+
+- `Enable Dragon Star Curier` = Yes
+- `Dragon API Key` = cheia API obtinuta prin pasii de mai jos
+- `Dragon Sender Branch ID` = optional; gol sau 0 foloseste contul principal
+- `Dragon COD Payment Type` = tipul de ramburs din contract
+
+Pentru cheia API, intra in [myDSC](https://app.dscexpres.ro/login) cu **contul principal al firmei**:
+
+1. Activeaza `Setari > Autentificare in doi pasi`.
+2. Deschide `Setari > Acces API` si confirma cu codul din aplicatia de autentificare.
+3. Creeaza o cheie pentru magazin, alege expirarea si autorizeaza IP-ul public de iesire al serverului. Cere acest IP furnizorului de hosting.
+4. Copiaza cheia in `Dragon API Key` si salveaza. Cheia se afiseaza o singura data in myDSC.
 
 ### Reguli de alegere a curierului
 

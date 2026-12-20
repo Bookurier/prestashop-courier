@@ -239,6 +239,43 @@ class ConfigFormManager
                         'name' => \Bookurier::CONFIG_FAN_HEIGHT,
                         'class' => 'fixed-width-md',
                     ),
+                    array('type' => 'html', 'name' => 'dragon_api_separator', 'html_content' => '<hr><h3>' . $this->t('Dragon Star Curier API') . '</h3>'),
+                    array(
+                        'type' => 'switch',
+                        'label' => $this->t('Enable Dragon Star Curier'),
+                        'name' => \Bookurier::CONFIG_DRAGON_ENABLED,
+                        'is_bool' => true,
+                        'values' => array(
+                            array('id' => 'dragon_on', 'value' => 1, 'label' => $this->t('Yes')),
+                            array('id' => 'dragon_off', 'value' => 0, 'label' => $this->t('No')),
+                        ),
+                    ),
+                    array(
+                        'type' => 'password',
+                        'label' => $this->t('Dragon API Key'),
+                        'name' => \Bookurier::CONFIG_DRAGON_API_KEY,
+                        'desc' => $this->t('Leave empty to keep current key.'),
+                    ),
+                    array(
+                        'type' => 'text',
+                        'label' => $this->t('Dragon Sender Branch ID'),
+                        'name' => \Bookurier::CONFIG_DRAGON_BRANCH_ID,
+                        'desc' => $this->t('Leave empty or use 0 for the main account.'),
+                    ),
+                    array(
+                        'type' => 'select',
+                        'label' => $this->t('Dragon COD Payment Type'),
+                        'name' => \Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE,
+                        'options' => array(
+                            'query' => array(
+                                array('id' => 'cash', 'name' => $this->t('Cash')),
+                                array('id' => 'bankOrder', 'name' => $this->t('Bank order')),
+                                array('id' => 'cheque', 'name' => $this->t('Cheque')),
+                                array('id' => 'account', 'name' => $this->t('Account')),
+                            ),
+                            'id' => 'id', 'name' => 'name',
+                        ),
+                    ),
                     array('type' => 'html', 'name' => 'gls_api_separator', 'html_content' => '<hr><h3>' . $this->t('GLS API') . '</h3>'),
                     array(
                         'type' => 'switch',
@@ -286,6 +323,10 @@ class ConfigFormManager
         return array(
             \Bookurier::CONFIG_API_USER => (string) \Tools::getValue(\Bookurier::CONFIG_API_USER, (string) \Configuration::get(\Bookurier::CONFIG_API_USER)),
             \Bookurier::CONFIG_API_PASSWORD => '',
+            \Bookurier::CONFIG_DRAGON_ENABLED => (int) \Tools::getValue(\Bookurier::CONFIG_DRAGON_ENABLED, \Configuration::get(\Bookurier::CONFIG_DRAGON_ENABLED)),
+            \Bookurier::CONFIG_DRAGON_API_KEY => '',
+            \Bookurier::CONFIG_DRAGON_BRANCH_ID => (string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_BRANCH_ID, \Configuration::get(\Bookurier::CONFIG_DRAGON_BRANCH_ID)),
+            \Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE => (string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, $this->getConfigValueOrDefault(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, 'cash')),
             \Bookurier::CONFIG_GLS_ENABLED => (int) \Tools::getValue(\Bookurier::CONFIG_GLS_ENABLED, \Configuration::get(\Bookurier::CONFIG_GLS_ENABLED)),
             \Bookurier::CONFIG_GLS_ENV => (string) \Tools::getValue(\Bookurier::CONFIG_GLS_ENV, ($this->getConfigValueOrDefault(\Bookurier::CONFIG_GLS_ENV, 'prod'))),
             \Bookurier::CONFIG_GLS_API_USERNAME => (string) \Tools::getValue(\Bookurier::CONFIG_GLS_API_USERNAME, \Configuration::get(\Bookurier::CONFIG_GLS_API_USERNAME)),

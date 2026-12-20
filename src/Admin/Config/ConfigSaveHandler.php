@@ -77,7 +77,24 @@ class ConfigSaveHandler
             $glsFields[$key] = trim((string) \Tools::getValue($key, \Configuration::get($key)));
         }
 
+        $dragonEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_DRAGON_ENABLED, \Configuration::get(\Bookurier::CONFIG_DRAGON_ENABLED));
+        $dragonKeyInput = trim((string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_API_KEY, ''));
+        $dragonKey = $dragonKeyInput !== '' ? $dragonKeyInput : (string) \Configuration::get(\Bookurier::CONFIG_DRAGON_API_KEY);
+        $dragonBranch = trim((string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_BRANCH_ID, \Configuration::get(\Bookurier::CONFIG_DRAGON_BRANCH_ID)));
+        $dragonCodType = (string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, \Configuration::get(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE) ?: 'cash');
+
         $errors = array();
+        if ($dragonEnabled === 1) {
+            if ($dragonKey === '' || preg_match('/[\r\n]/', $dragonKey)) {
+                $errors[] = $this->t('A valid Dragon API key is required.');
+            }
+            if ($dragonBranch !== '' && (!preg_match('/^[0-9]+$/', $dragonBranch) || (float) $dragonBranch > 2147483647)) {
+                $errors[] = $this->t('Dragon sender branch ID must be a non-negative integer.');
+            }
+            if (!in_array($dragonCodType, array('cash', 'bankOrder', 'cheque', 'account'), true)) {
+                $errors[] = $this->t('Invalid Dragon cash on delivery payment type.');
+            }
+        }
         if (!in_array($glsEnvironment, array('prod', 'demo'), true)) {
             $errors[] = $this->t('Invalid GLS environment.');
         }
@@ -194,6 +211,13 @@ class ConfigSaveHandler
         }
         if ($glsPasswordInput !== '') {
             \Configuration::updateValue(\Bookurier::CONFIG_GLS_API_PASSWORD, $glsPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_ENABLED, (string) $dragonEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_BRANCH_ID, $dragonBranch);
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, $dragonCodType);
+        if ($dragonKeyInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_API_KEY, $dragonKeyInput);
         }
 
         $this->module->resetClients();
