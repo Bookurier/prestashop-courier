@@ -20,8 +20,37 @@ class CourierRulesForm
         }
         $service = new CourierRules();
         $rules = $service->getRules();
-        $defaultCourier = $service->getDefaultCourier();
+        $defaultCourier = $service->getDefaultCouriers();
         $message = '';
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'
+            && \Tools::isSubmit('submitBookurierResolve')) {
+            try {
+                $context = \Context::getContext();
+                if (!$this->isTokenValid() || !$context->employee || !$this->module->getPermission('configure')) {
+                    throw new \RuntimeException('You do not have permission to change these settings.');
+                }
+                $order = new \Order((int) \Tools::getValue('bookurier_resolve_order'));
+                if (!\Validate::isLoadedObject($order)
+                    || !in_array((int) $order->id_shop, array_map('intval', \Shop::getContextListShopID()), true)) {
+                    throw new \RuntimeException('Select the order shop before resolving this attempt.');
+                }
+                if ((string) \Tools::getValue('bookurier_verified') !== '1') {
+                    throw new \RuntimeException('Verify the result with the courier before confirming.');
+                }
+                $resolution = (string) \Tools::getValue('bookurier_resolution');
+                $awbCode = trim((string) \Tools::getValue('bookurier_existing_awb'));
+                if (!in_array($resolution, array('existing', 'absent'), true) || ($resolution === 'existing' && $awbCode === '')) {
+                    throw new \RuntimeException('Select a resolution and provide the existing AWB number when applicable.');
+                }
+                (new \Bookurier\Awb\AutoAwbService($this->module))->resolveUncertain(
+                    $order, (int) \Tools::getValue('bookurier_resolve_attempt'),
+                    $resolution === 'existing' ? $awbCode : '', (int) $context->employee->id
+                );
+                $message = $this->module->displayConfirmation($this->module->l('Verification recorded. Return to the order to view the result or retry.'));
+            } catch (\Exception $e) {
+                $message = $this->module->displayError(htmlspecialchars($this->module->l($e->getMessage()), ENT_QUOTES, 'UTF-8'));
+            }
+        }
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'
             && \Tools::isSubmit('submitBookurierRules')) {
             $context = \Context::getContext();
@@ -31,10 +60,10 @@ class CourierRulesForm
             } else {
                 try {
                     $input = \Tools::getValue('bookurier_rules', array());
-                    $defaultCourier = $service->validateDefaultCourier(\Tools::getValue('bookurier_default_courier', 'bookurier'));
+                    $defaultCourier = $service->validateCouriers(\Tools::getValue('bookurier_default_couriers', array(\Tools::getValue('bookurier_default_courier', 'bookurier'))));
                     $rules = $service->validate($input);
                     if (!\Configuration::updateValue(CourierRules::CONFIG_KEY, json_encode($rules))
-                        || !\Configuration::updateValue(CourierRules::DEFAULT_KEY, $defaultCourier)) {
+                        || !\Configuration::updateValue(CourierRules::DEFAULT_KEY, json_encode($defaultCourier))) {
                         throw new \RuntimeException('Could not save courier rules.');
                     }
                     $message = $this->module->displayConfirmation($this->module->l('Courier rules saved.'));

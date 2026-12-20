@@ -30,7 +30,8 @@ class DpdAwbGenerator extends AwbGenerator
             $response = $client->createShipment($request);
             $responsePayload = (string) json_encode($response->getRawResponse());
             if (!$response->isSuccess()) {
-                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload);
+                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload, 0,
+                    new \Bookurier\Awb\CourierFailure($response->getMessage(), 'uncertain'));
             }
             return array(
                 'courier' => 'dpd',
@@ -100,7 +101,7 @@ class DpdAwbGenerator extends AwbGenerator
                 return (int) $service['id'];
             }
         }
-        throw new AwbGenerationException('DPD STANDARD is not available on this account.');
+        throw new \Bookurier\Awb\CourierFailure('DPD STANDARD is not available on this account.', 'rejected');
     }
 
     private function resolveSiteId($client, $city, $county)

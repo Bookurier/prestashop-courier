@@ -22,6 +22,20 @@ use Bookurier\Logging\LoggerFactory;
 
 class Bookurier extends CarrierModule
 {
+    const CONFIG_DRAGON_ENABLED = 'BOOKURIER_DRAGON_ENABLED';
+    const CONFIG_DRAGON_API_KEY = 'BOOKURIER_DRAGON_API_KEY';
+    const CONFIG_DRAGON_BRANCH_ID = 'BOOKURIER_DRAGON_BRANCH_ID';
+    const CONFIG_DRAGON_COD_PAYMENT_TYPE = 'BOOKURIER_DRAGON_COD_PAYMENT_TYPE';
+    const CONFIG_GLS_ENABLED = 'BOOKURIER_GLS_ENABLED';
+    const CONFIG_GLS_ENV = 'BOOKURIER_GLS_ENV';
+    const CONFIG_GLS_API_USERNAME = 'BOOKURIER_GLS_API_USERNAME';
+    const CONFIG_GLS_API_PASSWORD = 'BOOKURIER_GLS_API_PASSWORD';
+    const CONFIG_GLS_CLIENT_NUMBER = 'BOOKURIER_GLS_CLIENT_NUMBER';
+    const CONFIG_GLS_PICKUP_NAME = 'BOOKURIER_GLS_PICKUP_NAME';
+    const CONFIG_GLS_PICKUP_STREET = 'BOOKURIER_GLS_PICKUP_STREET';
+    const CONFIG_GLS_PICKUP_CITY = 'BOOKURIER_GLS_PICKUP_CITY';
+    const CONFIG_GLS_PICKUP_POSTCODE = 'BOOKURIER_GLS_PICKUP_POSTCODE';
+    const CONFIG_GLS_PICKUP_PHONE = 'BOOKURIER_GLS_PICKUP_PHONE';
     const CONFIG_FAN_ENABLED = 'BOOKURIER_FAN_ENABLED';
     const CONFIG_FAN_API_USERNAME = 'BOOKURIER_FAN_API_USERNAME';
     const CONFIG_FAN_API_PASSWORD = 'BOOKURIER_FAN_API_PASSWORD';
@@ -66,7 +80,7 @@ class Bookurier extends CarrierModule
     {
         $this->name = 'bookurier';
         $this->tab = 'shipping_logistics';
-        $this->version = '0.2.0';
+        $this->version = '0.2.1';
         $this->author = 'Bookurier';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -76,7 +90,7 @@ class Bookurier extends CarrierModule
         parent::__construct();
 
         $this->displayName = $this->l('Bookurier Courier');
-        $this->description = $this->l('Bookurier + SameDay integration settings.');
+        $this->description = $this->l('Multi-courier shipping rules and AWB generation.');
     }
 
     public function install()
@@ -310,6 +324,30 @@ class Bookurier extends CarrierModule
         );
     }
 
+    public function getDragonClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new \RuntimeException('Order shop is missing.');
+        }
+        return new \Bookurier\Client\Dragon\DragonClient(
+            (string) Configuration::get(self::CONFIG_DRAGON_API_KEY, null, (int) $shop->id_shop_group, (int) $shop->id)
+        );
+    }
+
+    public function getGlsClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+        return new \Bookurier\Client\Gls\GlsClient(
+            (string) Configuration::get(self::CONFIG_GLS_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_GLS_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_GLS_ENV, null, (int) $shop->id_shop_group, (int) $shop->id) ?: 'prod'
+        );
+    }
+
     public function getFanClientForOrder($order)
     {
         $shop = new Shop((int) $order->id_shop);
@@ -496,10 +534,28 @@ class Bookurier extends CarrierModule
             $awbCourier = 'Sameday Locker';
         }
 
+        $attemptRepository = new \Bookurier\Awb\AttemptRepository();
+        $attemptHistory = $attemptRepository->forOrder($idOrder);
+        $blockedAttempt = $hasAwb ? null : $attemptRepository->blocked($idOrder);
+        $outcomes = array(
+            'pending' => $this->l('Needs verification'), 'uncertain' => $this->l('Needs verification'),
+            'rejected' => $this->l('Refused'), 'error' => $this->l('Stopped'),
+            'created' => $this->l('AWB created'), 'not_created' => $this->l('No AWB confirmed'),
+        );
+        foreach ($attemptHistory as &$attempt) {
+            $attempt['courier_label'] = $attempt['delivery_type'] === 'locker'
+                ? 'Sameday Locker' : ($courierNames[$attempt['courier']] ?? $attempt['courier']);
+            $attempt['outcome_label'] = $outcomes[$attempt['status']] ?? $attempt['status'];
+        }
+        unset($attempt);
         $this->renderedAdminAwbOrderId = $idOrder;
-        $manualGenerateUrl = (!$this->isAutoAwbEnabled() && !$hasAwb) ? $this->buildAwbGenerateUrl($idOrder) : '';
+        $manualGenerateUrl = (!$hasAwb && !$blockedAttempt && (!$this->isAutoAwbEnabled() || !empty($attemptHistory))) ? $this->buildAwbGenerateUrl($idOrder) : '';
 
         $this->context->smarty->assign(array(
+            'bookurier_attempts' => $attemptHistory,
+            'bookurier_blocked_attempt' => $blockedAttempt,
+            'bookurier_resolve_url' => $this->context->link->getAdminLink('AdminModules') . '&configure=' . $this->name,
+            'bookurier_resolve_token' => Tools::getAdminTokenLite('AdminModules'),
             'bookurier_awb_title' => $this->l('Bookurier AWB'),
             'bookurier_awb_courier_label' => $this->l('Courier'),
             'bookurier_awb_courier' => $awbCourier,
@@ -609,6 +665,14 @@ class Bookurier extends CarrierModule
 
             if ($courier === 'fan') {
                 $status = $this->normalizeAwbStatusText($this->getFanClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
+            }
+
+            if ($courier === 'dragon') {
+                $status = $this->normalizeAwbStatusText($this->getDragonClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
+            }
+
+            if ($courier === 'gls') {
+                $status = $this->normalizeAwbStatusText($this->getGlsClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
             }
 
             if ($courier === 'dpd') {

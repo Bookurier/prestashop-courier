@@ -52,7 +52,8 @@ class SamedayLockerAwbGenerator extends AbstractSamedayAwbGenerator
             } catch (\Exception $exception) {
                 $lastException = $exception;
 
-                if ($isLastCandidate || !$this->isSamedayValidationFailure($exception)) {
+                if ($isLastCandidate || \Bookurier\Awb\CourierFailure::outcome($exception) === 'uncertain'
+                    || !$this->isSamedayValidationFailure($exception)) {
                     throw new AwbGenerationException(
                         $exception->getMessage(),
                         $requestPayload,

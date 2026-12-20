@@ -15,23 +15,55 @@ class CourierRules
     public function getRules()
     {
         $rules = json_decode((string) \Configuration::get(self::CONFIG_KEY), true);
-        return is_array($rules) ? $rules : array();
+        return is_array($rules) ? array_map(function ($rule) {
+            $rule['couriers'] = $this->ruleCouriers($rule);
+            return $rule;
+        }, $rules) : array();
     }
 
     public function getDefaultCourier($shop = null)
     {
+        return $this->getDefaultCouriers($shop)[0];
+    }
+
+    public function getDefaultCouriers($shop = null)
+    {
         $value = $shop
             ? \Configuration::get(self::DEFAULT_KEY, null, (int) $shop->id_shop_group, (int) $shop->id)
             : \Configuration::get(self::DEFAULT_KEY);
-        return $value === false || $value === '' ? 'bookurier' : (string) $value;
+        if ($value === false || $value === '') {
+            return array('bookurier');
+        }
+        $decoded = json_decode((string) $value, true);
+        return $this->validateCouriers(is_array($decoded) ? $decoded : array((string) $value));
     }
 
     public function validateDefaultCourier($courier)
     {
-        if (!is_string($courier) || !isset(self::availableCouriers()[$courier])) {
-            throw new \InvalidArgumentException('The selected default courier is not available for address delivery.');
+        return $this->validateCouriers(array($courier))[0];
+    }
+
+    public function validateCouriers($couriers)
+    {
+        if (!is_array($couriers) || !$couriers) {
+            throw new \InvalidArgumentException('Select at least one courier.');
         }
-        return $courier;
+        $seen = array();
+        foreach ($couriers as $courier) {
+            if (!is_string($courier) || !isset(self::availableCouriers()[$courier])) {
+                throw new \InvalidArgumentException('The selected courier is not available for address delivery.');
+            }
+            if (isset($seen[$courier])) {
+                throw new \InvalidArgumentException('A courier can only appear once in each list.');
+            }
+            $seen[$courier] = true;
+        }
+        return array_values($couriers);
+    }
+
+    private function ruleCouriers(array $rule)
+    {
+        return $this->validateCouriers(isset($rule['couriers']) ? $rule['couriers'] : array($rule['courier'] ?? ''));
     }
 
     public function getCounties()
@@ -45,12 +77,11 @@ class CourierRules
             throw new \InvalidArgumentException('Invalid courier rules.');
         }
         $counties = array_column($this->getCounties(), 'id_state');
-        $couriers = self::availableCouriers();
         $rules = array();
         $seen = array();
         foreach ($rows as $row) {
-            if (!is_array($row) || !isset($row['state'], $row['city'], $row['courier'])
-                || !is_scalar($row['state']) || !is_string($row['city']) || !is_string($row['courier'])) {
+            if (!is_array($row) || !isset($row['state'], $row['city'])
+                || !is_scalar($row['state']) || !is_string($row['city'])) {
                 throw new \InvalidArgumentException('Invalid courier rules.');
             }
             $state = (int) $row['state'];
@@ -61,22 +92,25 @@ class CourierRules
             if (\Tools::strlen($city) > 64 || !\Validate::isCityName($city === '' ? 'City' : $city)) {
                 throw new \InvalidArgumentException('Invalid locality in courier rules.');
             }
-            if (!isset($couriers[$row['courier']])) {
-                throw new \InvalidArgumentException('The selected courier is not available for address delivery.');
-            }
+            $orderedCouriers = $this->ruleCouriers($row);
             $key = $state . ':' . self::normalizeCity($city);
             if (isset($seen[$key])) {
                 throw new \InvalidArgumentException('Only one rule is allowed for the same county and locality.');
             }
             $seen[$key] = true;
-            $rules[] = array('state' => $state, 'city' => $city, 'courier' => $row['courier']);
+            $rules[] = array('state' => $state, 'city' => $city, 'courier' => $orderedCouriers[0], 'couriers' => $orderedCouriers);
         }
         return $rules;
     }
 
     public function resolve(array $rules, $idState, $city, $defaultCourier = 'bookurier')
     {
-        $countyCourier = $defaultCourier;
+        return $this->resolveCouriers($rules, $idState, $city, array($defaultCourier))[0];
+    }
+
+    public function resolveCouriers(array $rules, $idState, $city, array $defaults)
+    {
+        $countyCourier = $this->validateCouriers($defaults);
         $city = self::normalizeCity($city);
         foreach ($rules as $rule) {
             if ((int) $rule['state'] !== (int) $idState) {
@@ -84,10 +118,10 @@ class CourierRules
             }
             $ruleCity = self::normalizeCity($rule['city']);
             if ($ruleCity !== '' && $ruleCity === $city) {
-                return (string) $rule['courier'];
+                return $this->ruleCouriers($rule);
             }
             if ($ruleCity === '') {
-                $countyCourier = (string) $rule['courier'];
+                $countyCourier = $this->ruleCouriers($rule);
             }
         }
         return $countyCourier;
@@ -95,18 +129,23 @@ class CourierRules
 
     public function forOrder($order)
     {
+        return $this->couriersForOrder($order)[0];
+    }
+
+    public function couriersForOrder($order)
+    {
         $address = new \Address((int) $order->id_address_delivery);
         if (!\Validate::isLoadedObject($address)) {
             throw new \RuntimeException('Delivery address is missing.');
         }
         // Use the order's shop, including when invoked from an all-shops admin context.
         $shop = new \Shop((int) $order->id_shop);
-        $defaultCourier = $this->getDefaultCourier($shop);
+        $defaultCourier = $this->getDefaultCouriers($shop);
         if ((int) $address->id_country !== (int) \Country::getByIso('RO')) {
             return $defaultCourier;
         }
         $rules = json_decode((string) \Configuration::get(self::CONFIG_KEY, null, (int) $shop->id_shop_group, (int) $shop->id), true);
-        return $this->resolve(is_array($rules) ? $rules : array(), $address->id_state, $address->city, $defaultCourier);
+        return $this->resolveCouriers(is_array($rules) ? $rules : array(), $address->id_state, $address->city, $defaultCourier);
     }
 
     private static function normalizeCity($city)

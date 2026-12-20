@@ -14,14 +14,20 @@ class AwbRepository
     public function findByOrderId($idOrder)
     {
         $idOrder = (int) $idOrder;
-        if ($idOrder <= 0 || !$this->ensureTable()) {
+        if ($idOrder <= 0) {
             return null;
+        }
+        if (!$this->ensureTable()) {
+            throw new \RuntimeException('Could not read the existing AWB. Generation is stopped.');
         }
 
         $row = \Db::getInstance()->getRow(
-            'SELECT * FROM `' . $this->getTableName() . '` WHERE id_order = ' . $idOrder
+            'SELECT * FROM `' . $this->getTableName() . '` WHERE id_order = ' . $idOrder, false
         );
 
+        if (!is_array($row) && (int) \Db::getInstance()->getNumberError() !== 0) {
+            throw new \RuntimeException('Could not read the existing AWB. Generation is stopped.');
+        }
         return is_array($row) ? $row : null;
     }
 
@@ -63,7 +69,7 @@ class AwbRepository
             'status' => 'error',
             'panel_status' => '',
             'panel_status_checked_at' => null,
-            'error_message' => substr((string) $message, 0, 500),
+            'error_message' => \Tools::substr((string) $message, 0, 500),
             'request_payload' => (string) $requestPayload,
             'response_payload' => (string) $responsePayload,
             'updated_at' => date('Y-m-d H:i:s'),
@@ -94,7 +100,7 @@ class AwbRepository
 
         $db = \Db::getInstance();
         $idAwb = (int) $db->getValue(
-            'SELECT id_bookurier_awb FROM `' . $this->getTableName() . '` WHERE id_order = ' . $idOrder
+            'SELECT id_bookurier_awb FROM `' . $this->getTableName() . '` WHERE id_order = ' . $idOrder, false
         );
 
         if ($idAwb > 0) {

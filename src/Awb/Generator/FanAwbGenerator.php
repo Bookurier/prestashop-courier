@@ -32,7 +32,8 @@ class FanAwbGenerator extends AwbGenerator
             $response = $client->createAwb($request);
             $responsePayload = (string) json_encode($response->getRawResponse());
             if (!$response->isSuccess()) {
-                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload);
+                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload, 0,
+                    new \Bookurier\Awb\CourierFailure($response->getMessage(), 'uncertain'));
             }
             return array(
                 'courier' => 'fan',
@@ -116,6 +117,9 @@ class FanAwbGenerator extends AwbGenerator
             if ($this->normalizeName($candidate) === $this->normalizeName($name)) {
                 $matches[] = $candidate;
             }
+        }
+        if (!$matches && $field === 'service') {
+            throw new \Bookurier\Awb\CourierFailure('FAN Courier service is not available on this account.', 'rejected');
         }
         if (count($matches) !== 1) {
             throw new AwbGenerationException('FAN Courier ' . $field . ' could not be uniquely matched. Check the configuration and delivery address.');

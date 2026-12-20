@@ -2,9 +2,9 @@
 
 - integrare Bookurier (livrare standard),
 - integrare Sameday (livrare la adresa) si Sameday Locker,
-- integrare DPD si FAN Courier (livrare la adresa),
+- integrare DPD, FAN Courier, GLS si Dragon Star Curier (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
-- reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
+- reguli dupa judetul si localitatea de livrare, cu ordine de rezerva configurabila.
 
 Compatibilitate: PrestaShop `1.7+`, `8.x`, `9.x`.
 
@@ -68,17 +68,41 @@ Setari FAN Courier (optional):
 - `FAN Courier Parcel Width (cm)`
 - `FAN Courier Parcel Height (cm)`
 
+Setari GLS (optional):
+
+- `Enable GLS` = Yes
+- `GLS Environment` = Production / Demo
+- `GLS API Username`
+- `GLS API Password`
+- `GLS Client Number`
+- completeaza campurile `GLS Pickup` cu numele, adresa, localitatea, codul postal si telefonul expeditorului din Romania
+
+Setari Dragon Star Curier (optional):
+
+- `Enable Dragon Star Curier` = Yes
+- `Dragon API Key` = cheia API obtinuta prin pasii de mai jos
+- `Dragon Sender Branch ID` = optional; gol sau 0 foloseste contul principal
+- `Dragon COD Payment Type` = tipul de ramburs din contract
+
+Pentru cheia API, intra in [myDSC](https://app.dscexpres.ro/login) cu **contul principal al firmei**:
+
+1. Activeaza `Setari > Autentificare in doi pasi`.
+2. Deschide `Setari > Acces API` si confirma cu codul din aplicatia de autentificare.
+3. Creeaza o cheie pentru magazin, alege expirarea si autorizeaza IP-ul public de iesire al serverului. Cere acest IP furnizorului de hosting.
+4. Copiaza cheia in `Dragon API Key` si salveaza. Cheia se afiseaza o singura data in myDSC.
+
 ### Reguli de alegere a curierului
 
 In `Courier rules`, alege `Default courier` si adauga reguli cu `Add rule`:
-judet, localitate optionala si curier. Localitatea goala inseamna tot judetul.
+judet, localitate optionala si lista de curieri. Localitatea goala inseamna tot judetul.
+Foloseste `Add backup courier` si sagetile pentru ordinea incercarilor.
 Apasa `Save rules` pentru salvare.
 
 Se foloseste destinatia livrarii, in ordinea: **localitate → judet → curier implicit**.
 
 ## 3. Cum functioneaza AWB
 
-- Pentru livrarea la adresa, AWB-ul foloseste curierul ales prin reguli sau curierul implicit.
+- Pentru livrarea la adresa, curierii sunt incercati in ordinea regulii sau a listei implicite. Se trece la urmatorul numai dupa un refuz eligibil; datele gresite opresc generarea.
 - Comanda cu carrier `Sameday Locker` -> AWB se genereaza prin SameDay, cu lockerul selectat in checkout.
 - Daca `Auto generate AWB = OFF`, folosesti butonul `Generate AWB` din comanda BO.
 
@@ -89,7 +113,9 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 - numarul de AWB,
 - statusul AWB,
 - butonul `Download AWB PDF`,
-- mesajul erorii salvate, daca generarea AWB a esuat.
+- istoricul curierilor incercati si erorile lor.
+
+La timeout sau rezultat incert, verifica la curier daca AWB-ul exista, apoi inregistreaza rezultatul in panou inainte de o noua incercare. Pentru un AWB GLS recuperat manual, descarca eticheta existenta din MyGLS.
 
 ## Probleme frecvente
 
@@ -105,6 +131,6 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 - Modulul instalat in `modules/bookurier` si activat din Back Office.
 - Credentiale Bookurier valide (`API Username`, `API Password`); pentru status tracking: `API Key`.
 - Pentru SameDay Locker (optional): credentiale SameDay valide + `Sync SameDay Lockers` rulat cu succes.
-- Serverul magazinului trebuie sa permita conexiuni HTTPS outbound catre API-urile Bookurier/SameDay.
+- Serverul magazinului trebuie sa permita conexiuni HTTPS outbound catre API-urile curierilor activati.
 - Extensia PHP `cURL` activa.
 - Tarifele carrier-elor configurate in PrestaShop (`Shipping > Carriers`) conform regulilor magazinului.

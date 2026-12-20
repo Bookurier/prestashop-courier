@@ -15,6 +15,20 @@ class Uninstaller
         }
 
         foreach (array(
+            \Bookurier::CONFIG_DRAGON_ENABLED,
+            \Bookurier::CONFIG_DRAGON_API_KEY,
+            \Bookurier::CONFIG_DRAGON_BRANCH_ID,
+            \Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE,
+            \Bookurier::CONFIG_GLS_ENABLED,
+            \Bookurier::CONFIG_GLS_ENV,
+            \Bookurier::CONFIG_GLS_API_USERNAME,
+            \Bookurier::CONFIG_GLS_API_PASSWORD,
+            \Bookurier::CONFIG_GLS_CLIENT_NUMBER,
+            \Bookurier::CONFIG_GLS_PICKUP_NAME,
+            \Bookurier::CONFIG_GLS_PICKUP_STREET,
+            \Bookurier::CONFIG_GLS_PICKUP_CITY,
+            \Bookurier::CONFIG_GLS_PICKUP_POSTCODE,
+            \Bookurier::CONFIG_GLS_PICKUP_PHONE,
             \Bookurier::CONFIG_FAN_ENABLED,
             \Bookurier::CONFIG_FAN_API_USERNAME,
             \Bookurier::CONFIG_FAN_API_PASSWORD,
@@ -108,6 +122,7 @@ class Uninstaller
     {
         return SamedayLockerSelectionStorage::dropTable()
             && SamedayLockerStorage::dropTable()
-            && AwbStorage::dropTable();
+            && AwbStorage::dropTable()
+            && \Db::getInstance()->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . \Bookurier\Awb\AttemptRepository::TABLE . '`');
     }
 }
