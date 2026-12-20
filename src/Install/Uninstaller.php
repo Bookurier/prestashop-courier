@@ -122,6 +122,7 @@ class Uninstaller
     {
         return SamedayLockerSelectionStorage::dropTable()
             && SamedayLockerStorage::dropTable()
-            && AwbStorage::dropTable();
+            && AwbStorage::dropTable()
+            && \Db::getInstance()->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . \Bookurier\Awb\AttemptRepository::TABLE . '`');
     }
 }

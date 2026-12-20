@@ -42,7 +42,8 @@ class DragonAwbGenerator extends AwbGenerator
             $response = $client->createAwb($request);
             $responsePayload = (string) json_encode($response->getRawResponse());
             if (!$response->isSuccess()) {
-                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload);
+                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload, 0,
+                    new \Bookurier\Awb\CourierFailure($response->getMessage(), 'uncertain'));
             }
             return array(
                 'courier' => 'dragon',
@@ -83,8 +84,11 @@ class DragonAwbGenerator extends AwbGenerator
             throw new AwbGenerationException('Delivery name, locality and address are required.');
         }
         $weight = $this->resolveOrderWeight($order);
-        if (!is_finite($weight) || $weight < 0 || $weight > 9999) {
-            throw new AwbGenerationException('Dragon parcel weight must not exceed 9999 kg.');
+        if (!is_finite($weight) || $weight < 0) {
+            throw new AwbGenerationException('Invalid parcel weight.');
+        }
+        if ($weight > 9999) {
+            throw new \Bookurier\Awb\CourierFailure('Dragon parcel weight must not exceed 9999 kg.', 'rejected');
         }
         $branchId = trim((string) $this->getConfig(\Bookurier::CONFIG_DRAGON_BRANCH_ID, $shop));
         if ($branchId !== '' && (!preg_match('/^[0-9]+$/', $branchId) || (float) $branchId > 2147483647)) {
@@ -99,8 +103,11 @@ class DragonAwbGenerator extends AwbGenerator
             }
         }
         $codAmount = $cod ? (float) $order->total_paid : 0.0;
-        if (!is_finite($codAmount) || $codAmount < 0 || $codAmount > 15000) {
+        if (!is_finite($codAmount) || $codAmount < 0 ) {
             throw new AwbGenerationException('Dragon cash on delivery must be between 0 and 15000 RON.');
+        }
+        if ($codAmount > 15000) {
+            throw new \Bookurier\Awb\CourierFailure('Dragon cash on delivery must not exceed 15000 RON.', 'rejected');
         }
         if ($cod && !in_array($codPaymentType, array('cash', 'bankOrder', 'cheque', 'account'), true)) {
             throw new AwbGenerationException('Invalid Dragon cash on delivery payment type.');

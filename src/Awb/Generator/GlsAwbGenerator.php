@@ -84,7 +84,8 @@ class GlsAwbGenerator extends AwbGenerator
             $response = $this->module->getGlsClientForOrder($order)->createAwb($request);
             $responsePayload = (string) json_encode($response->getRawResponse());
             if (!$response->isSuccess()) {
-                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload);
+                throw new AwbGenerationException($response->getMessage(), $requestPayload, $responsePayload, 0,
+                    new \Bookurier\Awb\CourierFailure($response->getMessage(), $response->isValidationFailure() ? 'error' : 'uncertain'));
             }
             // An issued parcel stays created even if GLS omitted the PDF; never reissue it to download a label.
             return array(

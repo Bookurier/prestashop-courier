@@ -4,7 +4,7 @@
 - integrare Sameday (livrare la adresa) si Sameday Locker,
 - integrare DPD, FAN Courier, GLS si Dragon Star Curier (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
-- reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
+- reguli dupa judetul si localitatea de livrare, cu ordine de rezerva configurabila.
 
 Compatibilitate: PrestaShop `1.7+`, `8.x`, `9.x`.
 
@@ -94,14 +94,15 @@ Pentru cheia API, intra in [myDSC](https://app.dscexpres.ro/login) cu **contul p
 ### Reguli de alegere a curierului
 
 In `Courier rules`, alege `Default courier` si adauga reguli cu `Add rule`:
-judet, localitate optionala si curier. Localitatea goala inseamna tot judetul.
+judet, localitate optionala si lista de curieri. Localitatea goala inseamna tot judetul.
+Foloseste `Add backup courier` si sagetile pentru ordinea incercarilor.
 Apasa `Save rules` pentru salvare.
 
 Se foloseste destinatia livrarii, in ordinea: **localitate → judet → curier implicit**.
 
 ## 3. Cum functioneaza AWB
 
-- Pentru livrarea la adresa, AWB-ul foloseste curierul ales prin reguli sau curierul implicit.
+- Pentru livrarea la adresa, curierii sunt incercati in ordinea regulii sau a listei implicite. Se trece la urmatorul numai dupa un refuz eligibil; datele gresite opresc generarea.
 - Comanda cu carrier `Sameday Locker` -> AWB se genereaza prin SameDay, cu lockerul selectat in checkout.
 - Daca `Auto generate AWB = OFF`, folosesti butonul `Generate AWB` din comanda BO.
 
@@ -112,7 +113,9 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 - numarul de AWB,
 - statusul AWB,
 - butonul `Download AWB PDF`,
-- mesajul erorii salvate, daca generarea AWB a esuat.
+- istoricul curierilor incercati si erorile lor.
+
+La timeout sau rezultat incert, verifica la curier daca AWB-ul exista, apoi inregistreaza rezultatul in panou inainte de o noua incercare. Pentru un AWB GLS recuperat manual, descarca eticheta existenta din MyGLS.
 
 ## Probleme frecvente
 

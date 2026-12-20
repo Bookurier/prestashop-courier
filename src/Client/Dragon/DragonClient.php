@@ -78,6 +78,7 @@ class DragonClient extends AbstractApiClient
         }
         $options['headers']['X-Api-Key'] = $this->apiKey;
         $options['headers']['Accept'] = $options['headers']['Accept'] ?? 'application/json';
+        $options['awb_creation'] = $method === 'POST' && in_array($endpoint, array('/awb', '/awb/branch'), true);
         $options['timeout'] = 60;
         $options['connect_timeout'] = 15;
         // Creation is never retried automatically: a timeout may still have created an AWB.

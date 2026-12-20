@@ -41,6 +41,24 @@ class CreateAwbResponseDto
         return (string) ($this->response['PrintLabelsInfoList'][0]['ParcelNumber'] ?? '');
     }
 
+    public function isValidationFailure()
+    {
+        // MyGLS Appendix A: input validation/authentication failures, never label/number allocation failures.
+        $errors = $this->response['PrintLabelsErrorList'] ?? array();
+        if (!is_array($errors) || !$errors || !empty($this->response['PrintLabelsInfoList'])) {
+            return false;
+        }
+        foreach ($errors as $error) {
+            if (!is_array($error) || !isset($error['ErrorCode']) || !is_scalar($error['ErrorCode'])) {
+                return false;
+            }
+            if (!in_array((string) ($error['ErrorCode'] ?? ''), array('1', '7', '8', '11', '12', '13', '14', '23', '27', '28', '29', '30', '32', '33', '34', '43', '44', '48'), true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public function getMessage()
     {
         $messages = array();

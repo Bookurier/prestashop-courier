@@ -86,6 +86,7 @@ class BookurierClient extends AbstractApiClient implements BookurierClientInterf
         $this->logger->debug('Bookurier create AWB request.', array('endpoint' => 'add_cmds.php'));
 
         $response = $this->requestOrFail('Bookurier', 'POST', $this->buildUrl('add_cmds.php'), array(
+            'awb_creation' => true,
             'json' => $payload,
         ));
 

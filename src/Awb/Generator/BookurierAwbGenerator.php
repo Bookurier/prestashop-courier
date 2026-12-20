@@ -25,7 +25,8 @@ class BookurierAwbGenerator extends AwbGenerator
                     'Bookurier AWB missing. message=' . (string) $response->getMessage()
                     . ' response=' . $responsePayload,
                     $requestPayload,
-                    $responsePayload
+                    $responsePayload,
+                    0, new \Bookurier\Awb\CourierFailure('AWB response is incomplete. Check the courier before retrying.', 'uncertain')
                 );
             }
         } catch (\Exception $exception) {

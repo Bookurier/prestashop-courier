@@ -70,6 +70,7 @@ class GlsClient extends AbstractApiClient
             ? 'https://api.test.mygls.ro/ParcelService.svc/json/'
             : 'https://api.mygls.ro/ParcelService.svc/json/';
         $response = $this->requestOrFail('GLS', 'POST', $baseUrl . $endpoint, array(
+            'awb_creation' => $endpoint === 'PrintLabels',
             'json' => $payload, 'timeout' => 60, 'connect_timeout' => 15,
         ));
         return $this->redact($this->decodeJsonOrFail('GLS', $response, $endpoint, false));

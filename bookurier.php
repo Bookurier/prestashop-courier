@@ -80,7 +80,7 @@ class Bookurier extends CarrierModule
     {
         $this->name = 'bookurier';
         $this->tab = 'shipping_logistics';
-        $this->version = '0.2.0';
+        $this->version = '0.2.1';
         $this->author = 'Bookurier';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -534,10 +534,28 @@ class Bookurier extends CarrierModule
             $awbCourier = 'Sameday Locker';
         }
 
+        $attemptRepository = new \Bookurier\Awb\AttemptRepository();
+        $attemptHistory = $attemptRepository->forOrder($idOrder);
+        $blockedAttempt = $hasAwb ? null : $attemptRepository->blocked($idOrder);
+        $outcomes = array(
+            'pending' => $this->l('Needs verification'), 'uncertain' => $this->l('Needs verification'),
+            'rejected' => $this->l('Refused'), 'error' => $this->l('Stopped'),
+            'created' => $this->l('AWB created'), 'not_created' => $this->l('No AWB confirmed'),
+        );
+        foreach ($attemptHistory as &$attempt) {
+            $attempt['courier_label'] = $attempt['delivery_type'] === 'locker'
+                ? 'Sameday Locker' : ($courierNames[$attempt['courier']] ?? $attempt['courier']);
+            $attempt['outcome_label'] = $outcomes[$attempt['status']] ?? $attempt['status'];
+        }
+        unset($attempt);
         $this->renderedAdminAwbOrderId = $idOrder;
-        $manualGenerateUrl = (!$this->isAutoAwbEnabled() && !$hasAwb) ? $this->buildAwbGenerateUrl($idOrder) : '';
+        $manualGenerateUrl = (!$hasAwb && !$blockedAttempt && (!$this->isAutoAwbEnabled() || !empty($attemptHistory))) ? $this->buildAwbGenerateUrl($idOrder) : '';
 
         $this->context->smarty->assign(array(
+            'bookurier_attempts' => $attemptHistory,
+            'bookurier_blocked_attempt' => $blockedAttempt,
+            'bookurier_resolve_url' => $this->context->link->getAdminLink('AdminModules') . '&configure=' . $this->name,
+            'bookurier_resolve_token' => Tools::getAdminTokenLite('AdminModules'),
             'bookurier_awb_title' => $this->l('Bookurier AWB'),
             'bookurier_awb_courier_label' => $this->l('Courier'),
             'bookurier_awb_courier' => $awbCourier,
