@@ -22,6 +22,16 @@ use Bookurier\Logging\LoggerFactory;
 
 class Bookurier extends CarrierModule
 {
+    const CONFIG_GLS_ENABLED = 'BOOKURIER_GLS_ENABLED';
+    const CONFIG_GLS_ENV = 'BOOKURIER_GLS_ENV';
+    const CONFIG_GLS_API_USERNAME = 'BOOKURIER_GLS_API_USERNAME';
+    const CONFIG_GLS_API_PASSWORD = 'BOOKURIER_GLS_API_PASSWORD';
+    const CONFIG_GLS_CLIENT_NUMBER = 'BOOKURIER_GLS_CLIENT_NUMBER';
+    const CONFIG_GLS_PICKUP_NAME = 'BOOKURIER_GLS_PICKUP_NAME';
+    const CONFIG_GLS_PICKUP_STREET = 'BOOKURIER_GLS_PICKUP_STREET';
+    const CONFIG_GLS_PICKUP_CITY = 'BOOKURIER_GLS_PICKUP_CITY';
+    const CONFIG_GLS_PICKUP_POSTCODE = 'BOOKURIER_GLS_PICKUP_POSTCODE';
+    const CONFIG_GLS_PICKUP_PHONE = 'BOOKURIER_GLS_PICKUP_PHONE';
     const CONFIG_FAN_ENABLED = 'BOOKURIER_FAN_ENABLED';
     const CONFIG_FAN_API_USERNAME = 'BOOKURIER_FAN_API_USERNAME';
     const CONFIG_FAN_API_PASSWORD = 'BOOKURIER_FAN_API_PASSWORD';
@@ -307,6 +317,19 @@ class Bookurier extends CarrierModule
         return new DpdClient(
             (string) Configuration::get(self::CONFIG_DPD_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
             (string) Configuration::get(self::CONFIG_DPD_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id)
+        );
+    }
+
+    public function getGlsClientForOrder($order)
+    {
+        $shop = new Shop((int) $order->id_shop);
+        if (!Validate::isLoadedObject($shop)) {
+            throw new RuntimeException('Order shop is missing.');
+        }
+        return new \Bookurier\Client\Gls\GlsClient(
+            (string) Configuration::get(self::CONFIG_GLS_API_USERNAME, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_GLS_API_PASSWORD, null, (int) $shop->id_shop_group, (int) $shop->id),
+            (string) Configuration::get(self::CONFIG_GLS_ENV, null, (int) $shop->id_shop_group, (int) $shop->id) ?: 'prod'
         );
     }
 
@@ -609,6 +632,10 @@ class Bookurier extends CarrierModule
 
             if ($courier === 'fan') {
                 $status = $this->normalizeAwbStatusText($this->getFanClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
+            }
+
+            if ($courier === 'gls') {
+                $status = $this->normalizeAwbStatusText($this->getGlsClientForOrder(new Order($idOrder))->getAwbStatus($awbCode));
             }
 
             if ($courier === 'dpd') {

@@ -2,7 +2,7 @@
 
 - integrare Bookurier (livrare standard),
 - integrare Sameday (livrare la adresa) si Sameday Locker,
-- integrare DPD si FAN Courier (livrare la adresa),
+- integrare DPD, FAN Courier si GLS (livrare la adresa),
 - generare AWB automata sau manuala din Back Office,
 - reguli dupa judetul si localitatea de livrare, cu un curier implicit configurabil.
 
@@ -68,6 +68,15 @@ Setari FAN Courier (optional):
 - `FAN Courier Parcel Width (cm)`
 - `FAN Courier Parcel Height (cm)`
 
+Setari GLS (optional):
+
+- `Enable GLS` = Yes
+- `GLS Environment` = Production / Demo
+- `GLS API Username`
+- `GLS API Password`
+- `GLS Client Number`
+- completeaza campurile `GLS Pickup` cu numele, adresa, localitatea, codul postal si telefonul expeditorului din Romania
+
 ### Reguli de alegere a curierului
 
 In `Courier rules`, alege `Default courier` si adauga reguli cu `Add rule`:
@@ -105,6 +114,6 @@ In pagina comenzii din Back Office, in panelul `Bookurier AWB`:
 - Modulul instalat in `modules/bookurier` si activat din Back Office.
 - Credentiale Bookurier valide (`API Username`, `API Password`); pentru status tracking: `API Key`.
 - Pentru SameDay Locker (optional): credentiale SameDay valide + `Sync SameDay Lockers` rulat cu succes.
-- Serverul magazinului trebuie sa permita conexiuni HTTPS outbound catre API-urile Bookurier/SameDay.
+- Serverul magazinului trebuie sa permita conexiuni HTTPS outbound catre API-urile curierilor activati.
 - Extensia PHP `cURL` activa.
 - Tarifele carrier-elor configurate in PrestaShop (`Shipping > Carriers`) conform regulilor magazinului.

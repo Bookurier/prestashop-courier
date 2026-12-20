@@ -28,6 +28,9 @@ class BookurierAwbpdfModuleFrontController extends ModuleFrontController
         try {
             if ($courier === 'sameday') {
                 $pdfContent = $this->module->getSamedayClientForOrder(new Order($idOrder))->downloadAwbPdf($awbCode);
+            } elseif ($courier === 'gls') {
+                $response = json_decode((string) ($awb['response_payload'] ?? ''), true);
+                $pdfContent = \Bookurier\DTO\Gls\CreateAwbResponseDto::getStoredPdf(is_array($response) ? $response : array());
             } elseif ($courier === 'fan') {
                 $pdfContent = $this->module->getFanClientForOrder(new Order($idOrder))->downloadAwbPdf($awbCode);
             } elseif ($courier === 'dpd') {
