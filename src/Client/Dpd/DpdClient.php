@@ -95,6 +95,7 @@ class DpdClient extends AbstractApiClient
         $payload['password'] = $this->password;
         $payload['language'] = $payload['language'] ?? 'EN';
         return $this->requestOrFail('DPD', 'POST', self::BASE_URL . $endpoint, array(
+            'awb_creation' => $endpoint === '/shipment',
             'json' => $payload,
             'timeout' => 60,
             'connect_timeout' => 15,
@@ -105,15 +106,18 @@ class DpdClient extends AbstractApiClient
     {
         $decoded = $this->decodeJsonOrFail('DPD', $response, $endpoint, false);
         $decoded = $this->redactCredentials($decoded);
-        $this->checkError($decoded);
+        $this->checkError($decoded, $endpoint === '/shipment');
         return $decoded;
     }
 
-    private function checkError(array $response)
+    private function checkError(array $response, $creating = false)
     {
         if (!empty($response['error'])) {
             $error = $response['error'];
             $message = is_array($error) ? (string) ($error['message'] ?? 'Request rejected.') : 'Request rejected.';
+            if ($creating && (string) ($error['code'] ?? '') === '400' && empty($response['id']) && empty($response['parcels'])) {
+                throw new \Bookurier\Awb\CourierFailure('DPD: ' . $message, 'rejected');
+            }
             throw new ApiException('DPD: ' . $message);
         }
     }

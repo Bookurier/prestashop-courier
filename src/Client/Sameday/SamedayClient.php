@@ -247,6 +247,7 @@ class SamedayClient extends AbstractApiClient implements SamedayClientInterface
     public function createAwb(CreateAwbRequestDto $request): CreateAwbResponseDto
     {
         $response = $this->requestWithToken('POST', '/api/awb', array(
+            'awb_creation' => true,
             'form_params' => $request->toFormArray(),
         ));
 

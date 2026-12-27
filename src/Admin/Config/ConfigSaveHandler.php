@@ -63,7 +63,51 @@ class ConfigSaveHandler
             $fanDimensions[$key] = trim((string) \Tools::getValue($key, \Configuration::get($key)));
         }
 
+        $glsEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_GLS_ENABLED, \Configuration::get(\Bookurier::CONFIG_GLS_ENABLED));
+        $glsPasswordInput = (string) \Tools::getValue(\Bookurier::CONFIG_GLS_API_PASSWORD, '');
+        $glsPassword = $glsPasswordInput !== '' ? $glsPasswordInput : (string) \Configuration::get(\Bookurier::CONFIG_GLS_API_PASSWORD);
+        $glsEnvironment = (string) \Tools::getValue(\Bookurier::CONFIG_GLS_ENV, \Configuration::get(\Bookurier::CONFIG_GLS_ENV) ?: 'prod');
+        $glsFields = array();
+        foreach (array(
+            \Bookurier::CONFIG_GLS_API_USERNAME, \Bookurier::CONFIG_GLS_CLIENT_NUMBER,
+            \Bookurier::CONFIG_GLS_PICKUP_NAME, \Bookurier::CONFIG_GLS_PICKUP_STREET,
+            \Bookurier::CONFIG_GLS_PICKUP_CITY, \Bookurier::CONFIG_GLS_PICKUP_POSTCODE,
+            \Bookurier::CONFIG_GLS_PICKUP_PHONE,
+        ) as $key) {
+            $glsFields[$key] = trim((string) \Tools::getValue($key, \Configuration::get($key)));
+        }
+
+        $dragonEnabled = (int) \Tools::getValue(\Bookurier::CONFIG_DRAGON_ENABLED, \Configuration::get(\Bookurier::CONFIG_DRAGON_ENABLED));
+        $dragonKeyInput = trim((string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_API_KEY, ''));
+        $dragonKey = $dragonKeyInput !== '' ? $dragonKeyInput : (string) \Configuration::get(\Bookurier::CONFIG_DRAGON_API_KEY);
+        $dragonBranch = trim((string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_BRANCH_ID, \Configuration::get(\Bookurier::CONFIG_DRAGON_BRANCH_ID)));
+        $dragonCodType = (string) \Tools::getValue(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, \Configuration::get(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE) ?: 'cash');
+
         $errors = array();
+        if ($dragonEnabled === 1) {
+            if ($dragonKey === '' || preg_match('/[\r\n]/', $dragonKey)) {
+                $errors[] = $this->t('A valid Dragon API key is required.');
+            }
+            if ($dragonBranch !== '' && (!preg_match('/^[0-9]+$/', $dragonBranch) || (float) $dragonBranch > 2147483647)) {
+                $errors[] = $this->t('Dragon sender branch ID must be a non-negative integer.');
+            }
+            if (!in_array($dragonCodType, array('cash', 'bankOrder', 'cheque', 'account'), true)) {
+                $errors[] = $this->t('Invalid Dragon cash on delivery payment type.');
+            }
+        }
+        if (!in_array($glsEnvironment, array('prod', 'demo'), true)) {
+            $errors[] = $this->t('Invalid GLS environment.');
+        }
+        if ($glsEnabled === 1) {
+            if ($glsPassword === '' || in_array('', $glsFields, true)) {
+                $errors[] = $this->t('GLS API credentials, client number and pickup address fields are required.');
+            }
+            $clientNumber = $glsFields[\Bookurier::CONFIG_GLS_CLIENT_NUMBER];
+            if (!preg_match('/^[1-9][0-9]*$/', $clientNumber) || (float) $clientNumber > 2147483647) {
+                $errors[] = $this->t('A valid GLS client number is required.');
+            }
+        }
+
         if ($fanEnabled === 1) {
             if ($fanUser === '' || $fanPassword === '' || !preg_match('/^[1-9][0-9]*$/', $fanClientId)) {
                 $errors[] = $this->t('FAN Courier API username, password and a valid client ID are required.');
@@ -158,6 +202,22 @@ class ConfigSaveHandler
         }
         if ($fanPasswordInput !== '') {
             \Configuration::updateValue(\Bookurier::CONFIG_FAN_API_PASSWORD, $fanPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_GLS_ENABLED, (string) $glsEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_GLS_ENV, $glsEnvironment);
+        foreach ($glsFields as $key => $value) {
+            \Configuration::updateValue($key, $value);
+        }
+        if ($glsPasswordInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_GLS_API_PASSWORD, $glsPasswordInput);
+        }
+
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_ENABLED, (string) $dragonEnabled);
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_BRANCH_ID, $dragonBranch);
+        \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_COD_PAYMENT_TYPE, $dragonCodType);
+        if ($dragonKeyInput !== '') {
+            \Configuration::updateValue(\Bookurier::CONFIG_DRAGON_API_KEY, $dragonKeyInput);
         }
 
         $this->module->resetClients();

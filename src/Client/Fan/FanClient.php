@@ -127,6 +127,7 @@ class FanClient extends AbstractApiClient
             $this->authenticate();
         }
         $options['headers'] = array('Authorization' => 'Bearer ' . $this->token);
+        $options['awb_creation'] = $method === 'POST' && $endpoint === '/intern-awb';
         $options['timeout'] = 60;
         $options['connect_timeout'] = 15;
         $response = $this->requestOrFail('FAN Courier', $method, self::BASE_URL . $endpoint, $options);

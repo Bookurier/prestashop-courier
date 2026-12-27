@@ -18,7 +18,8 @@ abstract class AbstractSamedayAwbGenerator extends AwbGenerator
             if ($lockerId > 0) {
                 $message .= ' response=' . $responsePayload;
             }
-            throw new AwbGenerationException($message, $requestPayload, $responsePayload);
+            throw new AwbGenerationException($message, $requestPayload, $responsePayload, 0,
+                new \Bookurier\Awb\CourierFailure('AWB response is incomplete. Check the courier before retrying.', 'uncertain'));
         }
 
         return array(

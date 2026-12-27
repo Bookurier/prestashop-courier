@@ -50,10 +50,10 @@ class SamedayAwbGenerator extends AbstractSamedayAwbGenerator
                 }
             }
             if (count($services) < 100) {
-                break;
+                throw new \Bookurier\Awb\CourierFailure('SameDay 24H address delivery is not available on this account.', 'rejected');
             }
         }
-        throw new AwbGenerationException('SameDay 24H address delivery is not available on this account.');
+        throw new AwbGenerationException('SameDay service list could not be fully loaded.');
     }
 
     private function buildPayload($order, $shop)

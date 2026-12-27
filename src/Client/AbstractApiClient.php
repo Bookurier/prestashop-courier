@@ -39,7 +39,24 @@ abstract class AbstractApiClient
      */
     protected function requestOrFail($providerName, $method, $url, array $options = array())
     {
-        return $this->sendCurlRequest($providerName, $method, $url, $options);
+        if (empty($options['awb_creation'])) {
+            return $this->sendCurlRequest($providerName, $method, $url, $options);
+        }
+        try {
+            $response = $this->sendCurlRequest($providerName, $method, $url, $options);
+        } catch (\Throwable $exception) {
+            throw new \Bookurier\Awb\CourierFailure(
+                $providerName . ' AWB result is uncertain. Check the courier before retrying.', 'uncertain', $exception
+            );
+        }
+        $status = (int) $response->getStatusCode();
+        if ($status >= 500 || in_array($status, array(408, 409), true) || $status < 200 || ($status >= 300 && $status < 400)
+            || ($status < 300 && !is_array(json_decode((string) $response->getBody(), true)))) {
+            throw new \Bookurier\Awb\CourierFailure(
+                $providerName . ' AWB result is uncertain (HTTP ' . $status . '). Check the courier before retrying.', 'uncertain'
+            );
+        }
+        return $response;
     }
 
     /**
